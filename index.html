@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head>x
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lesson Remix Studio</title>
@@ -786,6 +786,108 @@
             localWaterBridge: 'Rainwater and urban runoff carry pollutants into local creeks and rivers that feed downstream watersheds and the ocean.',
             quickTip: 'You do not need to rewrite the lab handout.'
           }
+        },
+        {
+          id: 'ela-persuasive',
+          subject: 'ELA',
+          grade: '10th',
+          chipTitle: 'Persuasive Essay on Technology',
+          chipMeta: 'ELA • 10th Grade',
+          lessonText:
+            'Students write a 5-paragraph persuasive essay arguing whether teenagers spend too much time on smartphones and social media, using two provided articles.',
+          fallback: {
+            remixTitle: 'Tech Footprints & Local Voices',
+            prepTimeBadge: '5 min prep',
+            materialsBadge: '0 extra copies',
+            lensesApplied: ['Shift Power & Voice', 'Connect to Water & Climate', 'Make it Local'],
+            prepChecklist: [
+              '0 extra copies needed — keep your exact 5-paragraph rubric and outline.',
+              'Add 1 bullet option to your existing prompt slide.',
+              'Have your local school board or city council contact handy for optional real-world audiences.'
+            ],
+            timelineChanges: [
+              {
+                when: 'Minutes 0–5 · Warm-Up',
+                actionType: 'INSERT',
+                originalMove: 'Jump straight into reading the two provided articles about teen screen time.',
+                exactChange: 'Add a 3-minute partner turn-and-talk asking about the cooling water and electricity behind phones.',
+                verbatimScript: '“Data centers use real electricity and cooling water. Before we read, guess how your phone connects to our local power or water grid.”',
+                whyItWorks: 'Connects digital habits to living systems and climate resources.'
+              }
+            ],
+            slideText: `PERSUASIVE ESSAY — CHOOSE YOUR ANGLE\nOption A: Teen screen time\nOption B: Energy/water footprint of devices\nOption C: Neighborhood tech access`,
+            liberatoryQuestion: 'When adults write rules about technology for teens, whose lived experiences are missing?',
+            localWaterBridge: 'Manufacturing and cooling tech touches regional water supplies and watersheds.',
+            quickTip: 'Keep your existing 5-paragraph rubric and only add the choice slide.'
+          }
+        },
+        {
+          id: 'math-linear',
+          subject: 'Math',
+          grade: '8th',
+          chipTitle: 'Linear Equations & Word Problems',
+          chipMeta: 'Math • 8th Grade',
+          lessonText:
+            'Students practice writing and graphing y = mx + b equations using textbook word problems about gym memberships and cell phone plans.',
+          fallback: {
+            remixTitle: 'Graphing Change in Our Neighborhood',
+            prepTimeBadge: '10 min prep',
+            materialsBadge: '0 extra copies',
+            lensesApplied: ['Make it Local', 'Make it Student-Driven'],
+            prepChecklist: [
+              '0 extra copies needed — keep your exact worksheet and answer key.',
+              'Swap 1 generic gym-membership problem for a local refill-station or rainfall rate problem.',
+              'Keep Desmos or a whiteboard ready for quick student predictions.'
+            ],
+            timelineChanges: [
+              {
+                when: 'Minutes 0–6 · Hook',
+                actionType: 'INSERT',
+                originalMove: 'Review slope-intercept form (y = mx + b) with a generic phone-plan example.',
+                exactChange: 'Open with a real local rate-of-change puzzle before introducing the formula.',
+                verbatimScript: '“Our school water refill station saves ~45 bottles a day after starting at 120. Estimate when we hit 1,000.”',
+                whyItWorks: 'Builds slope intuition from a tangible local quantity.'
+              }
+            ],
+            slideText: `PROBLEM #4 SWAP\nRefill station starts at 120 bottles and saves 45/day. Write y = mx + b.`,
+            liberatoryQuestion: 'Who chooses which community numbers get graphed and shared on the news?',
+            localWaterBridge: 'Rate of change (slope) tracks watershed inflows, reservoir levels, and conservation.',
+            quickTip: 'Swap just one word problem on your existing handout.'
+          }
+        },
+        {
+          id: 'ss-industrial',
+          subject: 'Social Studies / History',
+          grade: '10th',
+          chipTitle: 'Industrial Revolution Causes & Effects',
+          chipMeta: 'Social Studies • 10th Grade',
+          lessonText:
+            'Students take Cornell notes on the causes and effects of the Industrial Revolution (steam power, factories, urbanization) and complete a primary source worksheet.',
+          fallback: {
+            remixTitle: 'Rivers, Power & Who Pays the Price',
+            prepTimeBadge: '8 min prep',
+            materialsBadge: '0 extra copies',
+            lensesApplied: ['Shift Power & Voice', 'Connect to Water & Climate', 'Make it Local'],
+            prepChecklist: [
+              '0 extra copies needed — keep your exact Cornell notes and primary source sheet.',
+              'Display 1 annotation key (underline = benefit, circle = environmental/health cost).',
+              'Optional: pull up a quick map of the nearest river or rail corridor.'
+            ],
+            timelineChanges: [
+              {
+                when: 'Minutes 0–5 · Warm-Up',
+                actionType: 'INSERT',
+                originalMove: 'Begin straight with Cornell notes slide #1 on steam engines.',
+                exactChange: 'Insert a 4-minute "Follow the River" map prompt before notes.',
+                verbatimScript: '“Factories needed water for power and waste. Where would you expect to see industrial impacts on a map?”',
+                whyItWorks: 'Links historical industrialization to geography and water access.'
+              }
+            ],
+            slideText: `ANNOTATION CODE\nUNDERLINE = Who benefited?\nCIRCLE = Who absorbed runoff/pollution?`,
+            liberatoryQuestion: 'Who gets to decide what counts as "progress"—then and today?',
+            localWaterBridge: 'Industrial corridors historically shaped river health and downstream communities.',
+            quickTip: 'Add the two-mark annotation rule without changing your notes.'
+          }
         }
       ];
 
@@ -845,14 +947,17 @@
           connectionBadge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-sage-200 bg-sage-50 text-sage-600';
           connectionDot.className = 'w-1.5 h-1.5 rounded-full bg-sage-500';
           connectionText.textContent = 'Online (Proxy ready)';
+          connectionBadge.title = 'Connected and ready to call your Cloudflare Worker proxy.';
         } else if (navigator.onLine) {
           connectionBadge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-sage-200 bg-sage-50 text-sage-600';
           connectionDot.className = 'w-1.5 h-1.5 rounded-full bg-sage-500';
           connectionText.textContent = 'Online (Built-in guide)';
+          connectionBadge.title = 'No proxy URL configured; using the built-in remix guide.';
         } else {
           connectionBadge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-terracotta-100 bg-terracotta-50 text-terracotta-600';
           connectionDot.className = 'w-1.5 h-1.5 rounded-full bg-terracotta-600';
           connectionText.textContent = 'Offline mode';
+          connectionBadge.title = 'Browser reports offline.';
         }
       }
       window.addEventListener('online', updateConnectionStatus);
@@ -1121,16 +1226,35 @@
                 localWaterBridge: { type: 'STRING' },
                 quickTip: { type: 'STRING' }
               },
-              required: ['remixTitle', 'prepTimeBadge', 'materialsBadge', 'lensesApplied', 'prepChecklist', 'timelineChanges', 'slideText', 'liberatoryQuestion', 'localWaterBridge', 'quickTip']
+              required: [
+                'remixTitle',
+                'prepTimeBadge',
+                'materialsBadge',
+                'lensesApplied',
+                'prepChecklist',
+                'timelineChanges',
+                'slideText',
+                'liberatoryQuestion',
+                'localWaterBridge',
+                'quickTip'
+              ]
             }
           }
         };
 
-        const response = await fetch(proxyUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 20000);
+        let response;
+        try {
+          response = await fetch(proxyUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+          });
+        } finally {
+          clearTimeout(timeoutId);
+        }
         if (!response.ok) {
           throw new Error(`Proxy HTTP ${response.status}`);
         }
@@ -1148,7 +1272,14 @@
         };
         setTxt('outTitle', data.remixTitle);
         setTxt('outTierBadge', tier);
-        setTxt('outSourceBadge', data._source === 'ai' ? 'Live Online Remix' : 'Built-in Remix Guide');
+        setTxt(
+          'outSourceBadge',
+          data._source === 'ai'
+            ? 'Live Online Remix'
+            : data._proxyError
+              ? `Built-in Remix Guide (${data._proxyError})`
+              : 'Built-in Remix Guide'
+        );
         setTxt('outContextBadge', `${grade} Grade • ${subject}`);
         setTxt('outPrepBadge', data.prepTimeBadge);
         setTxt('outMaterialsBadge', data.materialsBadge);
@@ -1230,6 +1361,7 @@
           } catch (err) {
             result = getFallbackRemix(lessonText, grade, subject, location, lenses, selectedTier, topicOverride);
             result._source = 'offline';
+            result._proxyError = err && err.message ? err.message : 'Proxy unreachable';
           }
           renderRemixOutput(result, grade, subject, selectedTier);
         } finally {
