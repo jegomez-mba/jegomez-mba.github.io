@@ -1,0 +1,2104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson Remix Studio</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Fonts: Inter & Fraunces (for warm editorial headings) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Load client-side file parsing libraries (PDF.js, Mammoth.js, JSZip) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- Tailwind Custom Palette Configuration (Monterey Bay Aquarium-inspired coastal theme) -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ocean: {
+              50: '#EEF6F9',
+              100: '#D4E9F2',
+              200: '#A8D3E5',
+              600: '#006B8F',
+              700: '#004E72',
+              800: '#003B5C',
+              900: '#00263A',
+            },
+            sage: {
+              50: '#EDF7F6',
+              100: '#D2ECEA',
+              200: '#A6DAD6',
+              500: '#007B83',
+              600: '#005F66',
+            },
+            sand: {
+              50: '#F7FAFB',
+              100: '#EEF3F5',
+              200: '#D6E2E7',
+              300: '#B8CBD3',
+            },
+            charcoal: '#162832',
+            terracotta: {
+              50: '#FDF4EC',
+              100: '#F9DFC7',
+              600: '#C85A17',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Fraunces', 'Georgia', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F4F8FA;
+      color: #162832;
+      -webkit-font-smoothing: antialiased;
+    }
+    .fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .lens-card {
+      transition: all 0.18s ease;
+    }
+    .lens-card.active {
+      border-color: #004E72;
+      background-color: #EEF6F9;
+      box-shadow: 0 0 0 1px #004E72;
+    }
+    .tier-btn {
+      transition: all 0.18s ease;
+    }
+    .tier-btn.active {
+      background-color: #004E72;
+      color: #FFFFFF;
+      border-color: #004E72;
+      box-shadow: 0 2px 6px rgba(0, 78, 114, 0.22);
+    }
+    .drop-zone {
+      transition: all 0.2s ease;
+    }
+    .drop-zone.drag-over {
+      border-color: #006B8F;
+      background-color: #EEF6F9;
+      box-shadow: 0 0 0 2px rgba(0, 107, 143, 0.2);
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #EEF3F5;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #A8D3E5;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification (replaces alert()) -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden transform transition-all duration-300">
+    <div class="bg-ocean-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium border border-ocean-700">
+      <svg class="w-4 h-4 text-sage-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toastMessage">Copied to clipboard!</span>
+    </div>
+  </div>
+
+  <!-- Header & Quick Setup Bar -->
+  <header class="bg-white/85 backdrop-blur-md border-b border-sand-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <!-- Brand -->
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-ocean-700 text-sand-50 flex items-center justify-center shadow-sm shrink-0">
+            <!-- Wave + Leaf inline SVG -->
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2 16c2-2 4-2 6 0s4 2 6 0 4-2 6 0M4 11c2.5-3.5 6.5-5.5 11.5-5.5 0 4.5-2.5 8.5-7 10.5M4 11l5.5 2.5" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-serif text-xl sm:text-2xl font-semibold text-ocean-900 leading-tight">
+              Lesson Remix Studio
+            </h1>
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="text-xs sm:text-sm text-charcoal/70">
+                Upgrade the lessons you already teach—in under 5 minutes.
+              </p>
+              <span
+                id="connectionBadge"
+                class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-sage-200 bg-sage-50 text-sage-600"
+                title="Shows whether your browser is connected to the internet for live remixes and PDF/DOCX/PPTX parsing."
+              >
+                <span id="connectionDot" class="w-1.5 h-1.5 rounded-full bg-sage-500"></span>
+                <span id="connectionText">Online</span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <button
+          id="openGlossaryBtnMobile"
+          type="button"
+          class="md:hidden text-xs font-medium text-ocean-700 hover:text-ocean-900 underline underline-offset-4 whitespace-nowrap pt-1"
+        >
+          What do these mean?
+        </button>
+      </div>
+
+      <!-- Compact Optional Localizer Bar -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 bg-sand-50 border border-sand-200 rounded-2xl p-2 sm:px-3">
+        <div class="flex items-center gap-1.5">
+          <label for="gradeSelect" class="text-[11px] uppercase tracking-wider font-semibold text-charcoal/55 pl-1">Grade</label>
+          <select id="gradeSelect" class="bg-white border border-sand-200 rounded-xl px-2.5 py-1.5 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-ocean-600/30">
+            <option value="6th">6th</option>
+            <option value="7th">7th</option>
+            <option value="8th">8th</option>
+            <option value="9th" selected>9th</option>
+            <option value="10th">10th</option>
+            <option value="11th">11th</option>
+            <option value="12th">12th</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <label for="subjectSelect" class="text-[11px] uppercase tracking-wider font-semibold text-charcoal/55">Subject</label>
+          <select id="subjectSelect" class="bg-white border border-sand-200 rounded-xl px-2.5 py-1.5 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-ocean-600/30">
+            <option value="Science" selected>Science</option>
+            <option value="ELA">ELA</option>
+            <option value="Math">Math</option>
+            <option value="Social Studies / History">Social Studies / History</option>
+            <option value="Art / Electives">Art / Electives</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-1 min-w-[160px]">
+          <label for="locationInput" class="text-[11px] uppercase tracking-wider font-semibold text-charcoal/55 whitespace-nowrap">Place</label>
+          <input
+            id="locationInput"
+            type="text"
+            placeholder="e.g., Fresno, CA"
+            value="California Central Coast"
+            class="w-full bg-white border border-sand-200 rounded-xl px-2.5 py-1.5 text-sm text-charcoal placeholder:text-charcoal/40 focus:outline-none focus:ring-2 focus:ring-ocean-600/30"
+          />
+        </div>
+
+        <button
+          id="openGlossaryBtn"
+          type="button"
+          class="hidden md:inline-flex items-center gap-1 text-xs font-medium text-ocean-700 hover:text-ocean-900 px-2 py-1 rounded-lg hover:bg-ocean-50 transition-colors whitespace-nowrap"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          What do these terms mean?
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+
+    <!-- Encouraging Intro Banner -->
+    <div class="bg-sage-50 border border-sage-200 rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <span class="w-8 h-8 rounded-full bg-sage-100 text-sage-600 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+          </svg>
+        </span>
+        <p class="text-sm text-charcoal/85 leading-relaxed">
+          <strong class="font-semibold text-ocean-900">No-guilt zone:</strong> You don’t need to hit every pillar in every lesson. One small shift counts—and even if you’re landlocked, we’ll connect the concept to your local watershed or community.
+        </p>
+      </div>
+    </div>
+
+    <!-- "Start Small" Sample Library -->
+    <section aria-labelledby="sample-heading" class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 id="sample-heading" class="text-xs font-bold uppercase tracking-wider text-charcoal/60">
+          Start Small — Try a Sample Lesson
+        </h2>
+        <span class="text-xs text-charcoal/50 hidden sm:inline">Click any card to auto-fill & test</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="sampleCardsContainer">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- The 3-Dial Remix Flow -->
+    <section class="bg-white border border-sand-200 rounded-3xl shadow-sm overflow-hidden">
+      <div class="p-5 sm:p-8 space-y-8">
+
+        <!-- Step 1: Lesson Input -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="lessonInput" class="flex items-center gap-2.5 text-base font-semibold text-ocean-900">
+              <span class="w-6 h-6 rounded-full bg-ocean-700 text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
+              Drop in what you already have
+            </label>
+            <button id="clearInputBtn" type="button" class="text-xs text-charcoal/50 hover:text-ocean-700 transition-colors">
+              Clear
+            </button>
+          </div>
+          <p class="text-sm text-charcoal/65 pl-8">
+            Upload an existing lesson file or paste a rough outline, learning objective, or 1–2 sentences below.
+          </p>
+          <div class="pl-0 sm:pl-8 space-y-3">
+            <!-- Drag-and-Drop File Upload Zone -->
+            <div
+              id="dropZone"
+              role="button"
+              tabindex="0"
+              aria-label="Upload a lesson file"
+              class="drop-zone relative rounded-2xl border-2 border-dashed border-sand-300 bg-sand-50/70 hover:bg-ocean-50/40 hover:border-ocean-600/60 px-5 py-5 text-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-ocean-600/30"
+            >
+              <input
+                id="fileInput"
+                type="file"
+                accept=".txt,.md,.csv,.pdf,.docx,.pptx"
+                class="hidden"
+              />
+              <div class="flex flex-col sm:flex-row items-center justify-center gap-3 text-center sm:text-left">
+                <div class="w-10 h-10 rounded-xl bg-ocean-100 text-ocean-700 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                  </svg>
+                </div>
+                <div class="space-y-0.5">
+                  <p class="text-sm font-medium text-ocean-900">
+                    Drag &amp; drop a lesson file here, or <span class="underline underline-offset-2 text-ocean-700">click to browse</span>
+                  </p>
+                  <p class="text-xs text-charcoal/60">
+                    Supports <strong class="font-medium">.txt, .md, .csv, .pdf, .docx, .pptx</strong> (parsed privately in your browser). Older .doc/.ppt? Save as .docx or .pdf, or paste below.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- File Parsing Loading State -->
+            <div id="fileParsingState" class="hidden rounded-2xl border border-ocean-200 bg-ocean-50/70 px-4 py-3 flex items-center gap-3 text-sm text-ocean-900">
+              <svg class="w-4 h-4 animate-spin text-ocean-700 shrink-0" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              <span>Reading <strong id="parsingFileName" class="font-semibold">file</strong>...</span>
+            </div>
+
+            <!-- File Success Badge -->
+            <div id="fileSuccessBadge" class="hidden rounded-2xl border border-sage-200 bg-sage-50 px-4 py-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-sage-100 text-sage-600 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </span>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-ocean-900 truncate">
+                    <span id="uploadedFileName">lesson.docx</span>
+                    <span id="uploadedFileType" class="ml-1.5 inline-block text-[10px] font-bold uppercase tracking-wider bg-white border border-sage-200 text-sage-600 px-1.5 py-0.5 rounded-md align-middle">DOCX</span>
+                  </p>
+                  <p id="uploadedFileStats" class="text-xs text-charcoal/65">Extracted 0 words — review or edit below</p>
+                </div>
+              </div>
+              <button
+                id="removeFileBtn"
+                type="button"
+                aria-label="Remove uploaded file"
+                class="w-7 h-7 rounded-lg text-charcoal/55 hover:text-terracotta-600 hover:bg-terracotta-50 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                title="Remove file"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- File Error State -->
+            <div id="fileErrorState" class="hidden rounded-2xl border border-terracotta-100 bg-terracotta-50 px-4 py-3 flex items-start justify-between gap-3">
+              <div class="flex items-start gap-2.5 text-sm text-terracotta-600">
+                <svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <span id="fileErrorMessage" class="leading-snug">Could not read this file. Please try pasting your lesson text below.</span>
+              </div>
+              <button
+                id="dismissErrorBtn"
+                type="button"
+                aria-label="Dismiss error"
+                class="text-terracotta-600/70 hover:text-terracotta-600 p-0.5 cursor-pointer shrink-0"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <textarea
+              id="lessonInput"
+              rows="4"
+              placeholder="Example: Students read a textbook passage on pH and test household liquids (lemon juice, baking soda, water) using pH strips, then answer 5 worksheet questions."
+              class="w-full rounded-2xl border border-sand-200 bg-sand-50/60 p-4 text-sm sm:text-base text-charcoal placeholder:text-charcoal/40 focus:outline-none focus:ring-2 focus:ring-ocean-600/30 focus:bg-white transition-all resize-y"
+            ></textarea>
+
+            <!-- Optional Main Topic Override (prevents boilerplate words like "download" from being picked) -->
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+              <label for="topicOverrideInput" class="text-xs font-semibold text-ocean-900 whitespace-nowrap">
+                Main Topic <span class="font-normal text-charcoal/50">(optional)</span>
+              </label>
+              <input
+                id="topicOverrideInput"
+                type="text"
+                placeholder="e.g., Cellular respiration, The Great Gatsby, Linear equations"
+                class="flex-1 bg-sand-50/60 border border-sand-200 rounded-xl px-3 py-2 text-sm text-charcoal placeholder:text-charcoal/40 focus:outline-none focus:ring-2 focus:ring-ocean-600/30 focus:bg-white transition-all"
+              />
+            </div>
+          </div>
+        </div>
+
+        <hr class="border-sand-100" />
+
+        <!-- Step 2: Pick a Starting Lens (multi-select remix lenses) -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <div class="flex items-center gap-2.5 text-base font-semibold text-ocean-900">
+              <span class="w-6 h-6 rounded-full bg-ocean-700 text-white text-xs font-bold flex items-center justify-center shrink-0">2</span>
+              Pick a Starting Lens
+            </div>
+            <span class="text-xs text-charcoal/55 pl-8 sm:pl-0">Select one or more</span>
+          </div>
+          <p class="text-sm text-charcoal/65 pl-8">
+            Choose the upgrade that feels most exciting for this specific lesson.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pl-0 sm:pl-8" id="lensGrid">
+            <!-- Lens 1 -->
+            <button type="button" data-lens="Make it Local (Place-Based Ed)" class="lens-card active text-left rounded-2xl border border-sand-200 bg-white p-4 hover:border-ocean-600/60 focus:outline-none">
+              <div class="flex items-center justify-between mb-2">
+                <span class="w-8 h-8 rounded-xl bg-sage-100 text-sage-600 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </span>
+                <span class="check-dot w-4 h-4 rounded-full border border-ocean-700 bg-ocean-700 flex items-center justify-center">
+                  <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>
+              </div>
+              <h3 class="text-sm font-semibold text-ocean-900">Make it Local</h3>
+              <p class="text-[11px] font-medium text-sage-600 mb-1.5">Place-Based Ed</p>
+              <p class="text-xs text-charcoal/70 leading-relaxed">Ground this in your students’ actual zip code.</p>
+            </button>
+
+            <!-- Lens 2 -->
+            <button type="button" data-lens="Make it Student-Driven (Inquiry)" class="lens-card text-left rounded-2xl border border-sand-200 bg-white p-4 hover:border-ocean-600/60 focus:outline-none">
+              <div class="flex items-center justify-between mb-2">
+                <span class="w-8 h-8 rounded-xl bg-ocean-100 text-ocean-700 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </span>
+                <span class="check-dot w-4 h-4 rounded-full border border-sand-300 bg-transparent flex items-center justify-center">
+                  <svg class="w-2.5 h-2.5 text-white hidden" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>
+              </div>
+              <h3 class="text-sm font-semibold text-ocean-900">Make it Student-Driven</h3>
+              <p class="text-[11px] font-medium text-ocean-600 mb-1.5">Inquiry</p>
+              <p class="text-xs text-charcoal/70 leading-relaxed">Flip the explanation into a mystery.</p>
+            </button>
+
+            <!-- Lens 3 -->
+            <button type="button" data-lens="Connect to Water & Climate (Ocean & Conservation Ed)" class="lens-card active text-left rounded-2xl border border-sand-200 bg-white p-4 hover:border-ocean-600/60 focus:outline-none">
+              <div class="flex items-center justify-between mb-2">
+                <span class="w-8 h-8 rounded-xl bg-ocean-50 text-ocean-700 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+                  </svg>
+                </span>
+                <span class="check-dot w-4 h-4 rounded-full border border-ocean-700 bg-ocean-700 flex items-center justify-center">
+                  <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>
+              </div>
+              <h3 class="text-sm font-semibold text-ocean-900">Connect to Water & Climate</h3>
+              <p class="text-[11px] font-medium text-ocean-600 mb-1.5">Ocean & Conservation Ed</p>
+              <p class="text-xs text-charcoal/70 leading-relaxed">Connect this concept to living systems and water.</p>
+            </button>
+
+            <!-- Lens 4 -->
+            <button type="button" data-lens="Shift Power & Voice (Liberatory Design)" class="lens-card text-left rounded-2xl border border-sand-200 bg-white p-4 hover:border-ocean-600/60 focus:outline-none">
+              <div class="flex items-center justify-between mb-2">
+                <span class="w-8 h-8 rounded-xl bg-terracotta-50 text-terracotta-600 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                  </svg>
+                </span>
+                <span class="check-dot w-4 h-4 rounded-full border border-sand-300 bg-transparent flex items-center justify-center">
+                  <svg class="w-2.5 h-2.5 text-white hidden" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>
+              </div>
+              <h3 class="text-sm font-semibold text-ocean-900">Shift Power & Voice</h3>
+              <p class="text-[11px] font-medium text-terracotta-600 mb-1.5">Liberatory Design</p>
+              <p class="text-xs text-charcoal/70 leading-relaxed">Whose voice is in the room, and who gets to decide?</p>
+            </button>
+          </div>
+        </div>
+
+        <hr class="border-sand-100" />
+
+        <!-- Step 3: Effort Tier -->
+        <div class="space-y-3">
+          <div class="flex items-center gap-2.5 text-base font-semibold text-ocean-900">
+            <span class="w-6 h-6 rounded-full bg-ocean-700 text-white text-xs font-bold flex items-center justify-center shrink-0">3</span>
+            Choose an Effort Tier
+          </div>
+          <p class="text-sm text-charcoal/65 pl-8">
+            How much of your lesson do you want to change right now?
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pl-0 sm:pl-8" id="tierGroup">
+            <button type="button" data-tier="Micro-Shift (5–10 mins)" class="tier-btn active text-left rounded-2xl border border-sand-200 bg-sand-50 p-4 focus:outline-none">
+              <div class="font-semibold text-sm mb-0.5">Micro-Shift</div>
+              <div class="text-xs opacity-80 mb-1.5">5–10 mins</div>
+              <p class="text-xs opacity-80 leading-relaxed">A new warm-up, exit ticket, or single discussion question.</p>
+            </button>
+            <button type="button" data-tier="Moderate Remix (1 class period)" class="tier-btn text-left rounded-2xl border border-sand-200 bg-sand-50 p-4 text-charcoal hover:border-ocean-600/50 focus:outline-none">
+              <div class="font-semibold text-sm mb-0.5">Moderate Remix</div>
+              <div class="text-xs opacity-75 mb-1.5">1 class period</div>
+              <p class="text-xs opacity-75 leading-relaxed">Swapping a generic example or dataset for a local one.</p>
+            </button>
+            <button type="button" data-tier="Full Redesign (Multi-day)" class="tier-btn text-left rounded-2xl border border-sand-200 bg-sand-50 p-4 text-charcoal hover:border-ocean-600/50 focus:outline-none">
+              <div class="font-semibold text-sm mb-0.5">Full Redesign</div>
+              <div class="text-xs opacity-75 mb-1.5">Multi-day</div>
+              <p class="text-xs opacity-75 leading-relaxed">A community-facing inquiry or design challenge.</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Generate Action -->
+        <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pl-0 sm:pl-8">
+          <p class="text-xs text-charcoal/55">
+            Generates a ready-to-teach side-by-side comparison you can copy or download.
+          </p>
+          <button
+            id="remixBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2.5 bg-ocean-700 hover:bg-ocean-800 active:scale-[0.99] text-white font-semibold text-sm sm:text-base px-7 py-3.5 rounded-2xl shadow-md hover:shadow-lg transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <svg id="remixIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+            </svg>
+            <svg id="remixSpinner" class="w-5 h-5 animate-spin hidden" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span id="remixBtnText">Remix My Lesson</span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Loading Skeleton State -->
+    <section id="loadingSection" class="hidden space-y-4 py-4">
+      <div class="bg-white border border-sand-200 rounded-3xl p-6 sm:p-8 animate-pulse space-y-5">
+        <div class="h-6 bg-sand-100 rounded-lg w-2/3"></div>
+        <div class="flex gap-2">
+          <div class="h-6 w-24 bg-sage-100 rounded-full"></div>
+          <div class="h-6 w-28 bg-ocean-100 rounded-full"></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+          <div class="h-36 bg-sand-100 rounded-2xl"></div>
+          <div class="h-36 bg-ocean-50 rounded-2xl"></div>
+        </div>
+        <div class="h-24 bg-sand-100 rounded-2xl"></div>
+      </div>
+    </section>
+
+    <!-- Output View: Side-by-Side Diff -->
+    <section id="outputSection" class="hidden fade-in space-y-5" aria-live="polite">
+      <div class="bg-white border border-sand-200 rounded-3xl shadow-sm overflow-hidden">
+        <!-- Output Header -->
+        <div class="bg-ocean-900 text-sand-50 px-6 sm:px-8 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span id="outTierBadge" class="bg-ocean-700 text-ocean-50 px-2.5 py-0.5 rounded-full font-medium">Micro-Shift</span>
+              <span id="outSourceBadge" class="bg-white/15 text-sand-50 border border-white/20 px-2.5 py-0.5 rounded-full font-medium">Built-in Remix Guide</span>
+              <span id="outContextBadge" class="text-ocean-200">9th Grade • Science</span>
+            </div>
+            <h2 id="outTitle" class="font-serif text-2xl sm:text-3xl font-semibold text-white">
+              Your Remixed Lesson
+            </h2>
+          </div>
+          <!-- Badges -->
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <span class="inline-flex items-center gap-1.5 bg-sage-100 text-sage-600 text-xs font-semibold px-3 py-1.5 rounded-full">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span id="outPrepBadge">10 min prep</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 bg-sand-100 text-ocean-900 text-xs font-semibold px-3 py-1.5 rounded-full">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span id="outMaterialsBadge">0 extra copies</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-8 space-y-6">
+          <!-- Lenses Applied Chips -->
+          <div id="outLensesRow" class="flex flex-wrap items-center gap-2"></div>
+
+          <!-- Quick Prep Checklist -->
+          <div class="rounded-2xl border border-sage-200 bg-sage-50/80 p-5 space-y-3">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sage-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+              </svg>
+              Quick Prep Checklist (Before the Bell)
+            </div>
+            <ul id="outPrepChecklist" class="space-y-2">
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+
+          <!-- Concrete Change-by-Change Lesson Timeline -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-serif text-xl font-semibold text-ocean-900">
+                Change-by-Change Lesson Timeline
+              </h3>
+              <span class="text-xs text-charcoal/55 hidden sm:inline">Exact swaps, sequenced minute by minute</span>
+            </div>
+            <div id="outTimelineContainer" class="space-y-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Copy-Paste Ready Student Slide / Handout Block -->
+          <div class="rounded-2xl border-2 border-ocean-200 bg-white overflow-hidden shadow-sm">
+            <div class="bg-ocean-50 border-b border-ocean-200 px-5 py-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ocean-800">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                Copy-Paste Ready Slide / Handout Block
+              </div>
+              <button
+                id="copySlideBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-ocean-700 hover:bg-ocean-800 px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                Copy Slide Text
+              </button>
+            </div>
+            <div class="p-5 sm:p-6 bg-sand-50/40">
+              <pre id="outSlideText" class="font-sans text-sm sm:text-[15px] text-ocean-900 whitespace-pre-wrap leading-relaxed"></pre>
+            </div>
+          </div>
+
+          <!-- Liberatory Question & Local Bridge -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-terracotta-100 bg-terracotta-50/70 p-5 space-y-2">
+              <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-terracotta-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+                </svg>
+                The Liberatory Question
+              </div>
+              <p id="outLiberatory" class="text-sm sm:text-[15px] text-charcoal leading-relaxed font-medium"></p>
+            </div>
+
+            <div class="rounded-2xl border border-sage-200 bg-sage-50 p-5 space-y-2">
+              <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sage-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064" />
+                </svg>
+                Your Local & Water Connection
+              </div>
+              <p id="outLocalBridge" class="text-sm sm:text-[15px] text-charcoal leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- Low-stress Quick Tip -->
+          <div class="flex items-start gap-3 bg-sand-50 border border-sand-200 rounded-2xl p-4">
+            <span class="text-ocean-700 shrink-0 mt-0.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+              </svg>
+            </span>
+            <p class="text-xs sm:text-sm text-charcoal/80">
+              <strong class="font-semibold text-ocean-900">Quick encouragement:</strong>
+              <span id="outTip"></span>
+            </p>
+          </div>
+
+          <!-- Action Bar -->
+          <div class="pt-3 border-t border-sand-100 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2">
+              <button
+                id="copyFullBtn"
+                type="button"
+                class="inline-flex items-center gap-2 bg-ocean-700 hover:bg-ocean-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                Copy Full Remix
+              </button>
+              <button
+                id="downloadBtn"
+                type="button"
+                class="inline-flex items-center gap-2 bg-white hover:bg-sand-50 text-ocean-900 border border-sand-300 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Download as Text (.txt)
+              </button>
+            </div>
+            <button
+              id="tryAnotherBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 text-sm font-semibold text-ocean-700 hover:text-ocean-900 px-3 py-2 rounded-xl hover:bg-ocean-50 transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Try Another Shift
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-sand-200 bg-sand-100/50 py-6 mt-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-charcoal/55">
+      <p>Lesson Remix Studio • Built for busy secondary educators.</p>
+      <p>One small shift at a time.</p>
+    </div>
+  </footer>
+
+  <!-- Plain-Language Framework Cheat Sheet Modal -->
+  <div id="glossaryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ocean-900/40 backdrop-blur-sm">
+    <div class="bg-white border border-sand-200 rounded-3xl shadow-xl max-w-2xl w-full max-h-[88vh] overflow-y-auto fade-in">
+      <div class="sticky top-0 bg-white/95 backdrop-blur border-b border-sand-200 px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-serif text-xl font-semibold text-ocean-900">Plain-Language Cheat Sheet</h3>
+          <p class="text-xs text-charcoal/60">No academic jargon—just practical classroom moves.</p>
+        </div>
+        <button id="closeGlossaryBtn" type="button" class="w-8 h-8 rounded-full hover:bg-sand-100 flex items-center justify-center text-charcoal/60 hover:text-charcoal cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="rounded-2xl bg-sage-50 border border-sage-200 p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-semibold text-ocean-900 text-sm">Place-Based Education</h4>
+            <span class="text-[11px] font-medium text-sage-600 bg-sage-100 px-2 py-0.5 rounded-full">Make it Local</span>
+          </div>
+          <p class="text-xs text-charcoal/80 leading-relaxed">Connecting what students learn to their own neighborhood, city, parks, transit lines, or local issues so school feels real.</p>
+          <p class="text-xs text-ocean-800"><strong>Low-lift move:</strong> Swap a fictional town in a word problem for your school’s actual zip code or nearest creek.</p>
+        </div>
+
+        <div class="rounded-2xl bg-ocean-50 border border-ocean-200 p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-semibold text-ocean-900 text-sm">Inquiry</h4>
+            <span class="text-[11px] font-medium text-ocean-700 bg-ocean-100 px-2 py-0.5 rounded-full">Make it Student-Driven</span>
+          </div>
+          <p class="text-xs text-charcoal/80 leading-relaxed">Flipping the order so students observe a puzzle, photo, or dataset and ask questions <em>before</em> you explain the concept.</p>
+          <p class="text-xs text-ocean-800"><strong>Low-lift move:</strong> Show one surprising graph or image for 3 minutes and ask: “What do you notice? What do you wonder?”</p>
+        </div>
+
+        <div class="rounded-2xl bg-ocean-50/60 border border-ocean-200 p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-semibold text-ocean-900 text-sm">Conservation, Climate & Ocean Education</h4>
+            <span class="text-[11px] font-medium text-ocean-700 bg-ocean-100 px-2 py-0.5 rounded-full">Connect to Water & Climate</span>
+          </div>
+          <p class="text-xs text-charcoal/80 leading-relaxed">Helping students see how living systems, weather, watersheds, and the ocean connect to everyday choices—even in landlocked communities.</p>
+          <p class="text-xs text-ocean-800"><strong>Low-lift move:</strong> Trace how local runoff, food systems, or energy use connects to rivers, coastlines, and climate resilience.</p>
+        </div>
+
+        <div class="rounded-2xl bg-terracotta-50 border border-terracotta-100 p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-semibold text-ocean-900 text-sm">Liberatory Design</h4>
+            <span class="text-[11px] font-medium text-terracotta-600 bg-terracotta-100 px-2 py-0.5 rounded-full">Shift Power & Voice</span>
+          </div>
+          <p class="text-xs text-charcoal/80 leading-relaxed">Asking who is impacted, whose voices are missing, and giving students meaningful agency to co-design questions and solutions.</p>
+          <p class="text-xs text-ocean-800"><strong>Low-lift move:</strong> Add one reflection question: “Who gets to make decisions about this in our community—and who is left out?”</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Pre-built sample lessons ("Start Small" Library) with concrete, timestamped fallback remixes
+      const SAMPLE_LESSONS = [
+        {
+          id: 'science-ph',
+          subject: 'Science',
+          grade: '9th',
+          chipTitle: 'pH & Household Liquids Lab',
+          chipMeta: 'Science • 9th Grade',
+          lessonText:
+            'Students read a textbook passage on pH and acids/bases, then test household liquids (lemon juice, baking soda, soapy water, distilled water) using pH strips and answer 5 comprehension questions on a worksheet.',
+          fallback: {
+            remixTitle: 'From Kitchen Strips to Watershed Signals',
+            prepTimeBadge: '10 min prep',
+            materialsBadge: '0 extra copies',
+            lensesApplied: ['Connect to Water & Climate', 'Make it Student-Driven', 'Make it Local'],
+            prepChecklist: [
+              '0 extra copies needed — keep your exact existing lab sheet.',
+              'Fill 1 small beaker with tap water or rainwater and label it "Mystery Local Sample."',
+              'Queue up 1 photo or graph of ocean surface pH (8.2 → 8.1) on your projector.'
+            ],
+            timelineChanges: [
+              {
+                when: 'Minutes 0–5 · Bell Ringer',
+                actionType: 'INSERT',
+                originalMove: 'Open with silent textbook reading defining acids, bases, and the pH scale.',
+                exactChange: 'Insert a 5-minute "Notice & Wonder" slide showing ocean surface pH dropping from 8.2 to 8.1 before handing out the reading.',
+                verbatimScript: '“Ocean surface pH has shifted from 8.2 to 8.1 over the last 200 years. That sounds tiny—so why are shellfish farmers and coastal scientists alarmed? Write 1 thing you notice and 1 question you have about water near our school.”',
+                whyItWorks: 'Flips the textbook definition into a real-world mystery before you explain the scale (Inquiry + Ocean Ed).'
+              },
+              {
+                when: 'Minutes 15–30 · Lab Investigation',
+                actionType: 'TWEAK',
+                originalMove: 'Students test 4 household liquids (lemon juice, baking soda, soapy water, distilled water) with pH strips.',
+                exactChange: 'Add 1 cup labeled "Mystery Local Sample" (tap or rainwater) as a 5th liquid for students to test using the exact same strip.',
+                verbatimScript: '“Test your four liquids just like normal, then dip your last strip into the Mystery Local Sample. Predict whether it will lean acidic, neutral, or basic before you dip.”',
+                whyItWorks: 'Grounds an abstract chemistry scale in water students actually interact with every day (Place-Based Ed).'
+              },
+              {
+                when: 'Minutes 40–45 · Exit Ticket',
+                actionType: 'REPLACE',
+                originalMove: 'Students answer comprehension question #5 summarizing the textbook passage.',
+                exactChange: 'Replace question #5 with a 2-sentence reflection on water monitoring and community voice.',
+                verbatimScript: '“On the back of your lab sheet: If a local creek’s pH changed suddenly, who in our community should be notified first—and who gets left out of those decisions right now?”',
+                whyItWorks: 'Connects lab data to fairness, voice, and civic decision-making (Liberatory Design).'
+              }
+            ],
+            slideText: `TODAY'S MYSTERY: THE 0.1 SHIFT
+Ocean surface pH dropped from 8.2 → 8.1 in the last 200 years.
+
+1. Notice (1 min): What surprises you about that number?
+2. Wonder (2 min): If a tiny pH shift weakens seashells, what could happen in our local creeks and watersheds?
+3. Lab Bonus: Test the "Mystery Local Sample" last—record your prediction first!`,
+            liberatoryQuestion:
+              'Who in our community gets to test, monitor, and report on our local water quality—and whose neighborhoods might be left out of those conversations?',
+            localWaterBridge:
+              'Even away from the coast, rainwater and urban runoff carry fertilizers and pollutants straight into local creeks and rivers that feed downstream watersheds and eventually the ocean.',
+            quickTip:
+              'You do not need to rewrite the lab handout. Just put up the bell ringer slide and add one cup of tap water to each table.'
+          }
+        },
+        {
+          id: 'ela-persuasive',
+          subject: 'ELA',
+          grade: '10th',
+          chipTitle: 'Persuasive Essay on Technology',
+          chipMeta: 'ELA • 10th Grade',
+          lessonText:
+            'Students write a 5-paragraph persuasive essay arguing whether teenagers spend too much time on smartphones and social media, using two provided articles.',
+          fallback: {
+            remixTitle: 'Tech Footprints & Local Voices',
+            prepTimeBadge: '5 min prep',
+            materialsBadge: '0 extra copies',
+            lensesApplied: ['Shift Power & Voice', 'Connect to Water & Climate', 'Make it Local'],
+            prepChecklist: [
+              '0 extra copies needed — keep your exact 5-paragraph rubric and outline.',
+              'Add 1 bullet option to your existing prompt slide.',
+              'Have the name/email of your local school board or city council handy for optional real-world audiences.'
+            ],
+            timelineChanges: [
+              {
+                when: 'Minutes 0–5 · Warm-Up',
+                actionType: 'INSERT',
+                originalMove: 'Jump straight into reading the two provided articles about teen screen time.',
+                exactChange: 'Add a 3-minute partner turn-and-talk asking students about the physical footprint of their phones.',
+                verbatimScript: '“Every time we stream a video or search online, giant server buildings use real electricity and cooling water. Before we read today, guess: how does your phone connect to our city’s water or power grid?”',
+                whyItWorks: 'Connects everyday digital life to living systems and climate resources (Climate & Ocean Ed).'
+              },
+              {
+                when: 'Minutes 10–20 · Essay Prompt Launch',
+                actionType: 'TWEAK',
+                originalMove: 'All students argue the same prompt: "Do teens spend too much time on smartphones?"',
+                exactChange: 'Offer a choice of audience and angle on the same rubric: students can write about screen time OR a local tech impact (e-waste, cooling water, or Wi-Fi equity).',
+                verbatimScript: '“Same 5-paragraph rubric, but you pick the audience: write to our school board, city council, or local paper. Make one specific claim about how technology impacts teens OR our local environment.”',
+                whyItWorks: 'Shifts students from passive rule-followers to real civic writers with agency (Liberatory Design + Place-Based).'
+              },
+              {
+                when: 'Minutes 40–45 · Peer Check / Exit',
+                actionType: 'REPLACE',
+                originalMove: 'Students submit a standard thesis statement check.',
+                exactChange: 'Add one reflection line underneath their thesis identifying whose voice is centered in their argument.',
+                verbatimScript: '“Under your thesis, write one sentence: Whose perspective is usually missing when adults make rules about technology for our community?”',
+                whyItWorks: 'Builds critical perspective-taking before students begin drafting (Liberatory Design).'
+              }
+            ],
+            slideText: `PERSUASIVE ESSAY — CHOOSE YOUR ANGLE
+(Same 5-paragraph rubric. Pick the claim you care about most.)
+
+Option A: Should our school limit smartphone use during class?
+Option B: How should our city handle e-waste and the energy/water footprint of our devices?
+Option C: Where is Wi-Fi or tech access unequal for families in our neighborhood?
+
+Audience: Write directly to our School Board, City Council, or Principal.`,
+            liberatoryQuestion:
+              'When adults write rules about technology for teens, whose lived experiences are missing from the room—and what would you say if you had a seat at the table?',
+            localWaterBridge:
+              'Cloud storage and devices aren’t invisible; mining minerals, manufacturing phones, and cooling data centers all touch regional water supplies and energy grids that link back to global ecosystems and oceans.',
+            quickTip:
+              'If changing the whole prompt feels like too much right now, just offer Option B and C as extra choice tracks for students who already feel bored by the screen-time debate.'
+          }
+        },
+        {
+          id: 'math-linear',
+          subject: 'Math',
+          grade: '8th',
+          chipTitle: 'Linear Equations & Word Problems',
+          chipMeta: 'Math • 8th/9th Grade',
+          lessonText:
+            'Students practice writing and graphing y = mx + b equations using textbook word problems about gym memberships and cell phone plans.',
+          fallback: {
+            remixTitle: 'Graphing Change in Our Neighborhood',
+            prepTimeBadge: '10 min prep',
+            materialsBadge: '0 extra copies',
+            lensesApplied: ['Make it Local', 'Make it Student-Driven'],
+            prepChecklist: [
+              '0 extra copies needed — keep your exact worksheet and answer key.',
+              'Swap 1 generic gym-membership problem for the water refill station or rainfall problem below.',
+              'Keep a whiteboard or Desmos tab ready to plot student predictions.'
+            ],
+            timelineChanges: [
+              {
+                when: 'Minutes 0–6 · Hook',
+                actionType: 'INSERT',
+                originalMove: 'Review slope-intercept form (y = mx + b) with a generic phone-plan example.',
+                exactChange: 'Open with a real local rate-of-change scenario before introducing the formula.',
+                verbatimScript: '“Our school water refill station saves about 45 plastic bottles a day, and we already have 120 saved this month. Without writing an equation yet: how many days until we hit 1,000?”',
+                whyItWorks: 'Turns a formula lecture into an accessible intuition puzzle (Inquiry + Conservation).'
+              },
+              {
+                when: 'Minutes 20–35 · Guided Practice',
+                actionType: 'REPLACE',
+                originalMove: 'Complete textbook word problem #4 about a $30/month gym membership.',
+                exactChange: 'Replace problem #4 with a local water or climate rate problem using the exact same numbers (y = 45x + 120).',
+                verbatimScript: '“Cross out problem #4. Replace it with our school refill station: write y = mx + b, identify the slope and y-intercept, and sketch the line through spring break.”',
+                whyItWorks: 'Preserves your exact pacing guide while grounding slope in tangible local data (Place-Based Ed).'
+              },
+              {
+                when: 'Minutes 42–45 · Exit Ticket',
+                actionType: 'TWEAK',
+                originalMove: 'Students solve one final multiple-choice graphing question.',
+                exactChange: 'Add one 1-sentence question asking what number in their neighborhood deserves to be graphed.',
+                verbatimScript: '“Bonus line at the bottom: What is one real change in our neighborhood you wish adults would graph and pay attention to?”',
+                whyItWorks: 'Invites students to see math as a tool for noticing community priorities (Liberatory Design).'
+              }
+            ],
+            slideText: `PROBLEM #4 SWAP — REAL NUMBERS
+Cross out the gym membership problem on your sheet and solve this instead:
+
+A school water refill station starts the month at 120 bottles saved
+and saves 45 more plastic bottles every school day.
+
+1. Write the equation in y = mx + b form.
+2. What does the slope (m) mean in real life?
+3. How many bottles are saved after 20 school days?`,
+            liberatoryQuestion:
+              'Numbers can persuade people or hide the truth. Who chooses which community numbers get graphed and shared on the news—and what number from our neighborhood deserves more attention?',
+            localWaterBridge:
+              'Rate of change (slope) is the exact math scientists use to track coastal erosion, reservoir drops, and plastic reduction across every watershed.',
+            quickTip:
+              'Start by swapping just ONE word problem on your existing worksheet. You keep your pacing guide intact while making the math immediately real.'
+          }
+        },
+        {
+          id: 'ss-industrial',
+          subject: 'Social Studies / History',
+          grade: '10th',
+          chipTitle: 'Industrial Revolution Causes & Effects',
+          chipMeta: 'Social Studies • 10th Grade',
+          lessonText:
+            'Students take Cornell notes on the causes and effects of the Industrial Revolution (steam power, factories, urbanization) and complete a primary source worksheet.',
+          fallback: {
+            remixTitle: 'Rivers, Power & Who Pays the Price',
+            prepTimeBadge: '8 min prep',
+            materialsBadge: '0 extra copies',
+            lensesApplied: ['Shift Power & Voice', 'Connect to Water & Climate', 'Make it Local'],
+            prepChecklist: [
+              '0 extra copies needed — keep your exact Cornell notes and primary source sheet.',
+              'Display 1 simple prompt on the board for annotating the primary source (underline + circle).',
+              'Optional: pull up a quick map showing the nearest river, rail line, or industrial zone to your school.'
+            ],
+            timelineChanges: [
+              {
+                when: 'Minutes 0–5 · Warm-Up',
+                actionType: 'INSERT',
+                originalMove: 'Begin straight with Cornell notes slide #1 on steam engines.',
+                exactChange: 'Insert a 4-minute "Follow the River" map prompt before the first note slide.',
+                verbatimScript: '“Early factories didn’t just need coal—they needed fast-moving rivers for power and dumping waste. Look at our town’s map: where do you think a factory would have been built in 1850, and who lived downstream?”',
+                whyItWorks: 'Connects history to local geography and water systems from minute one (Place-Based + Water Ed).'
+              },
+              {
+                when: 'Minutes 20–35 · Primary Source Reading',
+                actionType: 'TWEAK',
+                originalMove: 'Students read the primary source and highlight key vocabulary.',
+                exactChange: 'Add a 2-mark annotation code: underline who gained wealth/power, circle who absorbed the smoke or water pollution.',
+                verbatimScript: '“As you read today’s source, use two marks: UNDERLINE one clue showing who benefited from the factory, and CIRCLE one clue showing who paid the environmental or health cost.”',
+                whyItWorks: 'Turns passive reading into a power-and-impact analysis with zero extra handouts (Liberatory Design).'
+              },
+              {
+                when: 'Minutes 40–45 · Summary / Exit',
+                actionType: 'REPLACE',
+                originalMove: 'Students write a 3-sentence summary at the bottom of their Cornell notes.',
+                exactChange: 'Replace the generic summary with a single question connecting 1850 to today.',
+                verbatimScript: '“In your Cornell summary box, answer in 2 sentences: What counts as ‘progress’—and who gets left out when a city chooses speed and profit over clean water?”',
+                whyItWorks: 'Helps students carry historical patterns directly into modern climate and civic questions.'
+              }
+            ],
+            slideText: `PRIMARY SOURCE ANNOTATION CODE
+Read your excerpt and mark two things:
+
+_____ UNDERLINE = Who gained wealth, power, or convenience?
+( ○ ) CIRCLE = Who breathed the smoke, drank the runoff, or lost land?
+
+Quick Summary (last 3 min):
+Who gets to decide what counts as "progress"—then and today?`,
+            liberatoryQuestion:
+              'When major economic shifts happen—then or today—who gets to decide what counts as “progress,” and whose communities are treated as acceptable sacrifices?',
+            localWaterBridge:
+              'Ask students to think of one highway, factory, rail line, or agricultural zone near your town: how did geography and water access shape where people settled, worked, and faced pollution?',
+            quickTip:
+              'A single annotation prompt (“underline who benefits, circle who pays the cost”) instantly adds liberatory and environmental thinking with zero extra prep.'
+          }
+        }
+      ];
+
+      // State
+      const selectedLenses = new Set([
+        'Make it Local (Place-Based Ed)',
+        'Connect to Water & Climate (Ocean & Conservation Ed)'
+      ]);
+      let selectedTier = 'Micro-Shift (5–10 mins)';
+      let currentRemix = null;
+      let activeSampleId = null;
+
+      // Explicit DOM References (all verified against HTML IDs/selectors)
+      const gradeSelect = document.getElementById('gradeSelect');
+      const subjectSelect = document.getElementById('subjectSelect');
+      const locationInput = document.getElementById('locationInput');
+      const lessonInput = document.getElementById('lessonInput');
+      const topicOverrideInput = document.getElementById('topicOverrideInput');
+      const clearInputBtn = document.getElementById('clearInputBtn');
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('fileInput');
+      const fileParsingState = document.getElementById('fileParsingState');
+      const parsingFileName = document.getElementById('parsingFileName');
+      const fileSuccessBadge = document.getElementById('fileSuccessBadge');
+      const uploadedFileName = document.getElementById('uploadedFileName');
+      const uploadedFileType = document.getElementById('uploadedFileType');
+      const uploadedFileStats = document.getElementById('uploadedFileStats');
+      const removeFileBtn = document.getElementById('removeFileBtn');
+      const fileErrorState = document.getElementById('fileErrorState');
+      const fileErrorMessage = document.getElementById('fileErrorMessage');
+      const dismissErrorBtn = document.getElementById('dismissErrorBtn');
+      const sampleCardsContainer = document.getElementById('sampleCardsContainer');
+      const lensCards = document.querySelectorAll('#lensGrid .lens-card');
+      const tierBtns = document.querySelectorAll('#tierGroup .tier-btn');
+      const remixBtn = document.getElementById('remixBtn');
+      const remixIcon = document.getElementById('remixIcon');
+      const remixSpinner = document.getElementById('remixSpinner');
+      const remixBtnText = document.getElementById('remixBtnText');
+      const loadingSection = document.getElementById('loadingSection');
+      const outputSection = document.getElementById('outputSection');
+      const glossaryModal = document.getElementById('glossaryModal');
+      const openGlossaryBtn = document.getElementById('openGlossaryBtn');
+      const openGlossaryBtnMobile = document.getElementById('openGlossaryBtnMobile');
+      const closeGlossaryBtn = document.getElementById('closeGlossaryBtn');
+      const copyScriptBtn = document.getElementById('copyScriptBtn');
+      const copySlideBtn = document.getElementById('copySlideBtn');
+      const copyFullBtn = document.getElementById('copyFullBtn');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const tryAnotherBtn = document.getElementById('tryAnotherBtn');
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toastMessage');
+      const connectionBadge = document.getElementById('connectionBadge');
+      const connectionDot = document.getElementById('connectionDot');
+      const connectionText = document.getElementById('connectionText');
+
+      // Online / Offline status indicator (updates automatically when connectivity changes)
+      function updateConnectionStatus() {
+        if (!connectionBadge || !connectionDot || !connectionText) return;
+        const isOnline = navigator.onLine;
+        if (isOnline) {
+          connectionBadge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-sage-200 bg-sage-50 text-sage-600';
+          connectionDot.className = 'w-1.5 h-1.5 rounded-full bg-sage-500';
+          connectionText.textContent = 'Online';
+          connectionBadge.title = 'Connected to the internet. File parsers and live remixes are available when configured.';
+        } else {
+          connectionBadge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-terracotta-100 bg-terracotta-50 text-terracotta-600';
+          connectionDot.className = 'w-1.5 h-1.5 rounded-full bg-terracotta-600';
+          connectionText.textContent = 'Offline mode';
+          connectionBadge.title = 'No internet connection detected. Using the built-in remix guide and plain-text uploads.';
+        }
+      }
+      window.addEventListener('online', updateConnectionStatus);
+      window.addEventListener('offline', updateConnectionStatus);
+      updateConnectionStatus();
+
+      // Safely configure PDF.js worker if CDN loaded
+      try {
+        if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+      } catch (e) {
+        // Non-fatal: PDF uploads will display a friendly message if unavailable
+      }
+
+      // Toast helper (never uses alert())
+      let toastTimer = null;
+      function showToast(msg) {
+        if (!toast || !toastMessage) return;
+        toastMessage.textContent = msg;
+        toast.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 2800);
+      }
+
+      // Clipboard helper using document.execCommand('copy') for iframe safety
+      function copyTextToClipboard(text, successMsg = 'Copied to clipboard!') {
+        if (!text) return;
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.style.position = 'fixed';
+        temp.style.left = '-9999px';
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (err) {
+          showToast('Could not copy automatically. Please select and copy.');
+        } finally {
+          document.body.removeChild(temp);
+        }
+      }
+
+      // File upload status helpers (manage parsing, success, and error banners)
+      function clearFileStatus() {
+        if (fileInput) fileInput.value = '';
+        if (fileParsingState) fileParsingState.classList.add('hidden');
+        if (fileSuccessBadge) fileSuccessBadge.classList.add('hidden');
+        if (fileErrorState) fileErrorState.classList.add('hidden');
+      }
+
+      function showFileError(message) {
+        if (fileParsingState) fileParsingState.classList.add('hidden');
+        if (fileSuccessBadge) fileSuccessBadge.classList.add('hidden');
+        if (fileErrorMessage) fileErrorMessage.textContent = message;
+        if (fileErrorState) fileErrorState.classList.remove('hidden');
+      }
+
+      function showFileSuccess(name, ext, text) {
+        if (fileParsingState) fileParsingState.classList.add('hidden');
+        if (fileErrorState) fileErrorState.classList.add('hidden');
+        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        const chars = text.length;
+        if (uploadedFileName) uploadedFileName.textContent = name;
+        if (uploadedFileType) uploadedFileType.textContent = ext.toUpperCase();
+        if (uploadedFileStats) {
+          uploadedFileStats.textContent = `Extracted ${words.toLocaleString()} words (${chars.toLocaleString()} characters) — review or edit below`;
+        }
+        if (fileSuccessBadge) fileSuccessBadge.classList.remove('hidden');
+      }
+
+      // Client-side file parsers (wrapped with safe checks for CDN libraries)
+      function extractTextFromPlainFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Could not read the text file.'));
+          reader.readAsText(file);
+        });
+      }
+
+      async function extractTextFromPDF(file) {
+        if (!window.pdfjsLib) {
+          throw new Error('PDF reader did not load. Please check your connection or paste the text below.');
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const pages = [];
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          const pageText = content.items.map((item) => item.str).join(' ').replace(/\s+/g, ' ').trim();
+          if (pageText) pages.push(pageText);
+        }
+        const combined = pages.join('\n\n').trim();
+        if (!combined) {
+          throw new Error('This PDF appears to be scanned or image-only with no selectable text. Please paste your lesson text below.');
+        }
+        return combined;
+      }
+
+      async function extractTextFromDOCX(file) {
+        if (!window.mammoth) {
+          throw new Error('Word (.docx) reader did not load. Please check your connection or paste the text below.');
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await window.mammoth.extractRawText({ arrayBuffer });
+        const text = (result.value || '').trim();
+        if (!text) {
+          throw new Error('No readable text was found in this .docx file. Please paste your lesson text below.');
+        }
+        return text;
+      }
+
+      async function extractTextFromPPTX(file) {
+        if (!window.JSZip) {
+          throw new Error('PowerPoint (.pptx) reader did not load. Please check your connection or paste the text below.');
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        const zip = await window.JSZip.loadAsync(arrayBuffer);
+        const slideFiles = Object.keys(zip.files)
+          .filter((path) => /^ppt\/slides\/slide\d+\.xml$/i.test(path))
+          .sort((a, b) => {
+            const numA = parseInt(a.match(/slide(\d+)\.xml/i)[1], 10);
+            const numB = parseInt(b.match(/slide(\d+)\.xml/i)[1], 10);
+            return numA - numB;
+          });
+
+        if (slideFiles.length === 0) {
+          throw new Error('No slides with readable text were found in this .pptx file.');
+        }
+
+        const parser = new DOMParser();
+        const slidesText = [];
+        for (let i = 0; i < slideFiles.length; i++) {
+          const xmlStr = await zip.files[slideFiles[i]].async('string');
+          const doc = parser.parseFromString(xmlStr, 'application/xml');
+          const textNodes = doc.getElementsByTagName('a:t');
+          const parts = [];
+          for (let j = 0; j < textNodes.length; j++) {
+            const t = (textNodes[j].textContent || '').trim();
+            if (t) parts.push(t);
+          }
+          if (parts.length > 0) {
+            slidesText.push(`Slide ${i + 1}: ${parts.join(' ')}`);
+          }
+        }
+
+        const combined = slidesText.join('\n\n').trim();
+        if (!combined) {
+          throw new Error('No selectable text was found on the slides in this .pptx file. Please paste your lesson text below.');
+        }
+        return combined;
+      }
+
+      async function handleLessonFile(file) {
+        if (!file) return;
+        const name = file.name || 'lesson';
+        const parts = name.split('.');
+        const ext = parts.length > 1 ? parts.pop().toLowerCase() : '';
+
+        if (ext === 'doc' || ext === 'ppt') {
+          showFileError(`Older .${ext} files aren’t supported directly in the browser. Please save it as .${ext}x or .pdf, or paste the text below.`);
+          return;
+        }
+
+        const supported = ['txt', 'md', 'csv', 'pdf', 'docx', 'pptx'];
+        if (!supported.includes(ext)) {
+          showFileError(`Unsupported file type (.${ext || 'unknown'}). Please upload a .txt, .md, .csv, .pdf, .docx, or .pptx file—or paste your lesson below.`);
+          return;
+        }
+
+        if (fileErrorState) fileErrorState.classList.add('hidden');
+        if (fileSuccessBadge) fileSuccessBadge.classList.add('hidden');
+        if (parsingFileName) parsingFileName.textContent = name;
+        if (fileParsingState) fileParsingState.classList.remove('hidden');
+
+        try {
+          let extracted = '';
+          if (ext === 'txt' || ext === 'md' || ext === 'csv') {
+            extracted = await extractTextFromPlainFile(file);
+          } else if (ext === 'pdf') {
+            extracted = await extractTextFromPDF(file);
+          } else if (ext === 'docx') {
+            extracted = await extractTextFromDOCX(file);
+          } else if (ext === 'pptx') {
+            extracted = await extractTextFromPPTX(file);
+          }
+
+          const cleaned = extracted.trim();
+          if (!cleaned) {
+            throw new Error('This file appears to be empty. Please upload another file or paste your lesson text below.');
+          }
+
+          lessonInput.value = cleaned;
+          activeSampleId = null;
+          showFileSuccess(name, ext, cleaned);
+          showToast(`Loaded "${name}"`);
+        } catch (err) {
+          showFileError(err && err.message ? err.message : 'Could not parse this file. Please try pasting your lesson text below.');
+        }
+      }
+
+      // Drop zone & file input event listeners
+      if (dropZone && fileInput) {
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.click();
+          }
+        });
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) handleLessonFile(file);
+        });
+        ['dragenter', 'dragover'].forEach((evt) => {
+          dropZone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.add('drag-over');
+          });
+        });
+        ['dragleave', 'drop'].forEach((evt) => {
+          dropZone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.remove('drag-over');
+          });
+        });
+        dropZone.addEventListener('drop', (e) => {
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) handleLessonFile(file);
+        });
+      }
+
+      if (removeFileBtn) {
+        removeFileBtn.addEventListener('click', clearFileStatus);
+      }
+
+      if (dismissErrorBtn) {
+        dismissErrorBtn.addEventListener('click', () => {
+          if (fileErrorState) fileErrorState.classList.add('hidden');
+        });
+      }
+
+      if (clearInputBtn && lessonInput) {
+        clearInputBtn.addEventListener('click', () => {
+          lessonInput.value = '';
+          if (topicOverrideInput) topicOverrideInput.value = '';
+          activeSampleId = null;
+          clearFileStatus();
+          lessonInput.focus();
+        });
+      }
+
+      // Render "Start Small" Sample Cards
+      function renderSampleCards() {
+        if (!sampleCardsContainer) return;
+        sampleCardsContainer.innerHTML = '';
+        SAMPLE_LESSONS.forEach((sample) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'text-left bg-white border border-sand-200 hover:border-ocean-600/60 hover:bg-ocean-50/40 rounded-2xl p-4 transition-all shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-ocean-600/30';
+          btn.innerHTML = `
+            <div class="text-[11px] font-bold uppercase tracking-wider text-ocean-700 mb-1">${sample.chipMeta}</div>
+            <div class="text-sm font-semibold text-ocean-900">${sample.chipTitle}</div>
+          `;
+          btn.addEventListener('click', () => {
+            activeSampleId = sample.id;
+            if (lessonInput) lessonInput.value = sample.lessonText;
+            if (gradeSelect) gradeSelect.value = sample.grade;
+            if (subjectSelect) subjectSelect.value = sample.subject;
+            clearFileStatus();
+            showToast(`Loaded "${sample.chipTitle}"`);
+          });
+          sampleCardsContainer.appendChild(btn);
+        });
+      }
+
+      // Lens card toggles
+      lensCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          const lens = card.getAttribute('data-lens');
+          if (!lens) return;
+          const isActive = card.classList.toggle('active');
+          card.setAttribute('aria-pressed', String(isActive));
+          const dot = card.querySelector('.check-dot');
+          const icon = dot ? dot.querySelector('svg') : null;
+          if (isActive) {
+            selectedLenses.add(lens);
+            if (dot) {
+              dot.classList.remove('border-sand-300', 'bg-transparent');
+              dot.classList.add('border-ocean-700', 'bg-ocean-700');
+            }
+            if (icon) icon.classList.remove('hidden');
+          } else {
+            selectedLenses.delete(lens);
+            if (dot) {
+              dot.classList.add('border-sand-300', 'bg-transparent');
+              dot.classList.remove('border-ocean-700', 'bg-ocean-700');
+            }
+            if (icon) icon.classList.add('hidden');
+          }
+        });
+      });
+
+      // Effort tier toggles
+      tierBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          tierBtns.forEach((b) => {
+            b.classList.remove('active');
+            b.setAttribute('aria-pressed', 'false');
+          });
+          btn.classList.add('active');
+          btn.setAttribute('aria-pressed', 'true');
+          selectedTier = btn.getAttribute('data-tier') || selectedTier;
+        });
+      });
+
+      // Glossary modal controls
+      function openGlossary() {
+        if (!glossaryModal) return;
+        glossaryModal.classList.remove('hidden');
+        glossaryModal.classList.add('flex');
+      }
+      function closeGlossary() {
+        if (!glossaryModal) return;
+        glossaryModal.classList.add('hidden');
+        glossaryModal.classList.remove('flex');
+      }
+      if (openGlossaryBtn) openGlossaryBtn.addEventListener('click', openGlossary);
+      if (openGlossaryBtnMobile) openGlossaryBtnMobile.addEventListener('click', openGlossary);
+      if (closeGlossaryBtn) closeGlossaryBtn.addEventListener('click', closeGlossary);
+      if (glossaryModal) {
+        glossaryModal.addEventListener('click', (e) => {
+          if (e.target === glossaryModal) closeGlossary();
+        });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeGlossary();
+      });
+
+      // Context-aware built-in remix guide (used when offline or when live API is unconfigured)
+      function getFallbackRemix(lessonText, grade, subject, location, lenses, tier, topicOverride = '') {
+        const matched = SAMPLE_LESSONS.find((s) => s.id === activeSampleId);
+        if (matched && !topicOverride) {
+          return {
+            ...matched.fallback,
+            lensesApplied: lenses.length ? lenses : matched.fallback.lensesApplied
+          };
+        }
+
+        const place = location || 'your local community';
+        const textLower = lessonText.toLowerCase();
+
+        // 1. Extract a clean topic phrase & key terms directly from the teacher's lesson
+        const stopWords = new Set([
+          // Common English
+          'the', 'and', 'for', 'with', 'that', 'this', 'from', 'have', 'will', 'about',
+          'their', 'there', 'they', 'them', 'then', 'than', 'when', 'what', 'where',
+          'which', 'while', 'into', 'your', 'more', 'some', 'such', 'only', 'also',
+          'very', 'just', 'like', 'each', 'many', 'most', 'make', 'made', 'over',
+          'been', 'were', 'would', 'could', 'should', 'other', 'does', 'doing',
+          // Classroom boilerplate
+          'students', 'student', 'class', 'lesson', 'teacher', 'teachers', 'activity',
+          'worksheet', 'complete', 'answer', 'questions', 'question', 'read', 'reading',
+          'write', 'writing', 'using', 'used', 'work', 'working', 'time', 'today',
+          'minutes', 'minute', 'grade', 'page', 'pages', 'chapter', 'unit', 'notes',
+          'slides', 'slide', 'video', 'watch', 'discuss', 'discussion', 'group', 'groups',
+          'share', 'review', 'practice', 'learn', 'learning', 'show', 'explain', 'give',
+          'objective', 'objectives', 'standard', 'standards', 'ngss', 'ccss', 'swbat',
+          'rubric', 'materials', 'agenda', 'warmup', 'directions', 'instructions',
+          'example', 'examples', 'part', 'step', 'steps', 'section', 'homework',
+          'quiz', 'test', 'points', 'score', 'date', 'period', 'name', 'turn', 'copy',
+          // Web / PDF / LMS clutter
+          'download', 'downloads', 'click', 'here', 'http', 'https', 'www', 'com', 'org',
+          'edu', 'pdf', 'google', 'docs', 'drive', 'canvas', 'schoology', 'copyright',
+          'reserved', 'rights', 'table', 'contents', 'header', 'footer', 'email',
+          'submit', 'upload', 'link', 'links', 'print', 'printable', 'version', 'file',
+          'open', 'view', 'edit', 'access', 'shareable', 'template', 'blank', 'form'
+        ]);
+
+        const cleanWords = (str) =>
+          str
+            .replace(/https?:\/\/\S+/gi, ' ')
+            .replace(/[^a-zA-Z0-9\s-]/g, ' ')
+            .split(/\s+/)
+            .filter((w) => w.length >= 4 && !/^\d+$/.test(w) && !stopWords.has(w.toLowerCase()));
+
+        // Weight words in the first ~220 characters slightly higher (where titles/topics usually live)
+        const freq = {};
+        const headWords = cleanWords(lessonText.slice(0, 220));
+        const allWords = cleanWords(lessonText);
+        allWords.forEach((w) => {
+          const k = w.toLowerCase();
+          freq[k] = (freq[k] || 0) + 1;
+        });
+        headWords.forEach((w) => {
+          const k = w.toLowerCase();
+          freq[k] = (freq[k] || 0) + 1.5;
+        });
+
+        const topKeywords = Object.entries(freq)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3)
+          .map(([w]) => w);
+
+        const cleanOverride = (topicOverride || '').trim();
+        const primaryTerm = cleanOverride || topKeywords[0] || `today's ${subject.toLowerCase()} topic`;
+        const keyTopic = cleanOverride || (topKeywords.length > 0 ? topKeywords.join(', ') : subject.toLowerCase());
+        const shortSnippet = lessonText.replace(/\s+/g, ' ').trim();
+        const excerpt = shortSnippet.length > 95 ? shortSnippet.slice(0, 95).trim() + '…' : shortSnippet;
+
+        // 2. Detect what kind of lesson structure the teacher actually uploaded
+        const isLab = /\b(lab|experiment|test|sample|strip|beaker|measure|data|graph|observe|trial|hypothesis|microscope|chemical|solution)\b/.test(textLower);
+        const isReading = /\b(read|article|passage|textbook|chapter|novel|poem|story|primary source|excerpt|annotate|highlight|comprehension)\b/.test(textLower);
+        const isWriting = /\b(essay|paragraph|write|draft|thesis|argument|persuasive|claim|evidence|rubric|prompt|journal|response)\b/.test(textLower);
+        const isMath = /\b(equation|solve|graph|slope|function|variable|formula|fraction|percent|ratio|word problem|calculate|matrix|geometry|algebra)\b/.test(textLower);
+        const isLecture = /\b(lecture|cornell|notes|slides|powerpoint|pptx|presentation|video|define|vocabulary|vocab|terms)\b/.test(textLower);
+        const isProject = /\b(project|poster|design|build|model|research|present|campaign|solution|challenge)\b/.test(textLower);
+
+        const lessonType = isLab ? 'lab'
+          : isMath ? 'math'
+          : isWriting ? 'writing'
+          : isReading ? 'reading'
+          : isLecture ? 'lecture'
+          : isProject ? 'project'
+          : 'general';
+
+        // 3. Read which lenses the teacher selected
+        const hasLocal = lenses.some((l) => l.includes('Local'));
+        const hasInquiry = lenses.some((l) => l.includes('Student-Driven') || l.includes('Inquiry'));
+        const hasWater = lenses.some((l) => l.includes('Water') || l.includes('Climate'));
+        const hasLib = lenses.some((l) => l.includes('Power') || l.includes('Liberatory'));
+
+        // 4. Effort tier pacing
+        const isMicro = tier.includes('Micro');
+        const isModerate = tier.includes('Moderate');
+        const prep = isMicro ? '5–10 min prep' : isModerate ? '15–20 min prep' : '1 prep period';
+        const materials = isMicro ? '0 extra copies' : isModerate ? '0–1 extra slide/link' : 'Student-chosen tools';
+
+        // 5. Build tailored title
+        const titleMap = {
+          lab: `From "${primaryTerm}" Lab to Real-World Investigation`,
+          math: `Mapping "${primaryTerm}" in ${place}`,
+          writing: `Giving "${primaryTerm}" a Real Audience`,
+          reading: `Interrogating "${primaryTerm}" Through Local Eyes`,
+          lecture: `Flipping Your "${primaryTerm}" Notes Into a Mystery`,
+          project: `Turning "${primaryTerm}" Into a Community Challenge`,
+          general: `Upgrading "${primaryTerm}" for ${grade} Grade ${subject}`
+        };
+
+        // 6. Build tailored prep checklist
+        const prepChecklist = [
+          `0 extra copies needed — keep your exact existing ${lessonType === 'general' ? 'lesson plan' : lessonType + ' materials'}.`,
+          hasWater
+            ? `Queue up 1 photo, map, or headline connecting "${primaryTerm}" to water, weather, or climate in ${place}.`
+            : `Pull up 1 quick image or map of ${place} on your projector before the bell rings.`,
+          'Copy the student-facing slide block below onto your warm-up or directions slide.'
+        ];
+
+        // 7. Build tailored Step 1 (Hook / Warm-Up)
+        const hookStep = (() => {
+          if (hasInquiry) {
+            return {
+              when: 'Minutes 0–5 · Bell Ringer (Flip the Order)',
+              actionType: 'INSERT',
+              originalMove: `Start directly with: "${excerpt}"`,
+              exactChange: `Hold off on the explanation for 4 minutes. Show one surprising image or number related to "${keyTopic}" and run a quick Notice & Wonder.`,
+              verbatimScript: `“Before we open our materials on ${primaryTerm}, look at this clue for 60 seconds. Write 1 thing you notice, and 1 question you have about how ${primaryTerm} shows up in ${place}.”`,
+              whyItWorks: `Flips "${primaryTerm}" from something students memorize into a puzzle they want to solve (Inquiry).`
+            };
+          }
+          if (hasWater) {
+            return {
+              when: 'Minutes 0–5 · Climate & Water Hook',
+              actionType: 'INSERT',
+              originalMove: `Open with your usual introduction to "${excerpt}"`,
+              exactChange: `Insert a 3-minute turn-and-talk linking "${keyTopic}" to local water, runoff, energy, or climate in ${place}.`,
+              verbatimScript: `“Today we’re working on ${primaryTerm}. Before we start: how could ${primaryTerm} connect to water, weather, or living systems right here in ${place}? Take 90 seconds with a partner to guess.”`,
+              whyItWorks: `Immediately connects "${primaryTerm}" to living systems and local watersheds (Ocean & Climate Ed).`
+            };
+          }
+          return {
+            when: 'Minutes 0–5 · Local Connection Hook',
+            actionType: 'INSERT',
+            originalMove: `Begin right away with: "${excerpt}"`,
+            exactChange: `Add a 3-minute warm-up asking students to spot "${keyTopic}" in their actual neighborhood.`,
+            verbatimScript: `“Quick warm-up before we dive into ${primaryTerm}: where have you noticed ${primaryTerm} in ${place}—on your way to school, at home, or in a local park?”`,
+            whyItWorks: `Grounds your ${subject} lesson in students’ lived zip code before the core activity begins (Place-Based Ed).`
+          };
+        })();
+
+        // 8. Build tailored Step 2 (Core Activity tweak based on detected lesson type)
+        const coreStepMap = {
+          lab: {
+            when: 'Minutes 15–30 · Lab Procedure',
+            actionType: 'TWEAK',
+            originalMove: 'Students follow the existing lab steps and record standard measurements.',
+            exactChange: `Add one "Local Check" column or bonus trial to your lab table tied to ${place} (${hasWater ? 'e.g., tap water, rainwater, or outdoor soil/temp' : 'an everyday object from campus'}).`,
+            verbatimScript: `“Run your lab exactly as written, then add one last row in your data table for our local ${place} sample. Predict the result before you measure.”`,
+            whyItWorks: 'Turns a generic cookbook lab into a place-based investigation with almost zero extra prep.'
+          },
+          math: {
+            when: 'Minutes 15–30 · Practice Problems',
+            actionType: 'REPLACE',
+            originalMove: `Students solve the standard textbook problems on ${primaryTerm}.`,
+            exactChange: `Swap just 1 generic problem for a real-world ${place} scenario (${hasWater ? 'like rainfall, water refill bottles, or coastal tides' : 'like bus routes, park acreage, or energy use'}) using the same math.`,
+            verbatimScript: `“Cross out one word problem on your sheet. Use the exact same formula for ${primaryTerm}, but solve it with real numbers from ${place} on the board.”`,
+            whyItWorks: 'Keeps your exact pacing guide while showing students math explains their own community.'
+          },
+          reading: {
+            when: 'Minutes 15–30 · Reading & Annotation',
+            actionType: 'TWEAK',
+            originalMove: 'Students read the text and answer the standard comprehension questions.',
+            exactChange: hasLib
+              ? 'Add a 2-mark annotation code: UNDERLINE who benefits or has power; CIRCLE who is impacted or left out.'
+              : `Ask students to star 1 line in the text that reminds them of something happening in ${place} today.`,
+            verbatimScript: hasLib
+              ? `“As you read about ${primaryTerm}, use two marks: UNDERLINE who gets to decide or benefit, and CIRCLE who pays the cost or is left out of the story.”`
+              : `“While you read about ${primaryTerm}, put a ★ next to one detail that connects to life, water, or climate in ${place}.”`,
+            whyItWorks: 'Adds deep critical thinking to any reading with zero new copies.'
+          },
+          writing: {
+            when: 'Minutes 15–35 · Writing Prompt & Drafting',
+            actionType: 'TWEAK',
+            originalMove: 'All students write to the same generic prompt and audience (the teacher).',
+            exactChange: `Keep your exact rubric, but let students choose a real audience in ${place} (school board, city council, local paper) and connect ${primaryTerm} to their community.`,
+            verbatimScript: `“Same rubric, new stakes: instead of writing just for me, pick one real audience in ${place} and make one concrete recommendation about ${primaryTerm}.”`,
+            whyItWorks: 'Shifts students from completing an assignment to using their voice for civic impact (Liberatory Design).'
+          },
+          lecture: {
+            when: 'Minutes 12–25 · Notes / Slides',
+            actionType: 'TWEAK',
+            originalMove: 'Students copy notes and definitions from the slides.',
+            exactChange: `Pause halfway through your slides and add one "Turn & Question" box asking how ${primaryTerm} looks different in ${place}.`,
+            verbatimScript: `“Pause on your notes right here. Don’t copy anything yet—turn to a neighbor and ask: why would ${primaryTerm} matter to someone living in ${place}?”`,
+            whyItWorks: 'Breaks passive note-taking and lets students make meaning before the next slide.'
+          },
+          project: {
+            when: 'Minutes 15–35 · Project Planning',
+            actionType: 'TWEAK',
+            originalMove: 'Students plan their project based only on teacher-provided criteria.',
+            exactChange: `Add one required stakeholder check: students list 2 groups in ${place} impacted by ${primaryTerm} and 1 question they would ask them.`,
+            verbatimScript: `“Before you start building, write down two people or groups in ${place} who are most affected by ${primaryTerm}. How would your design listen to them?”`,
+            whyItWorks: 'Embeds liberatory design and community accountability right inside your existing project.'
+          },
+          general: {
+            when: 'Minutes 15–30 · Core Activity',
+            actionType: 'TWEAK',
+            originalMove: `Students complete the main activity on ${keyTopic}.`,
+            exactChange: `Add one quick reflection mark asking students to link "${primaryTerm}" to ${hasWater ? 'water, energy, or climate' : 'everyday life'} in ${place}.`,
+            verbatimScript: `“As you work on ${primaryTerm} today, put a ★ next to one moment that connects to real resources, water, or daily life in ${place}.”`,
+            whyItWorks: 'Upgrades your existing task without throwing away what already works.'
+          }
+        };
+
+        // 9. Build tailored Step 3 (Exit Ticket)
+        const exitStep = {
+          when: 'Minutes 40–45 · Exit Ticket',
+          actionType: 'REPLACE',
+          originalMove: 'Students wrap up with a generic summary or comprehension check.',
+          exactChange: `Replace the final question with a 2-sentence reflection tied to "${primaryTerm}" and voice/power in ${place}.`,
+          verbatimScript: hasLib
+            ? `“Before you pack up: Who in ${place} gets to make decisions about ${primaryTerm}—and whose voice is missing from those decisions right now?”`
+            : `“Exit ticket (2 sentences): How does ${primaryTerm} connect to the water, land, or people in ${place}? What is one question you still have?”`,
+          whyItWorks: 'Closes the period with student agency and community relevance in under 3 minutes.'
+        };
+
+        const timelineChanges = [hookStep, coreStepMap[lessonType], exitStep];
+
+        if (!isMicro) {
+          timelineChanges.push({
+            when: isModerate ? 'Extension · Last 10 Minutes' : 'Day 2–3 · Community Follow-Up',
+            actionType: 'INSERT',
+            originalMove: 'Move straight on to the next lesson in the pacing guide.',
+            exactChange: isModerate
+              ? `Collect 1 student question from today’s exit tickets to open tomorrow’s class with a real ${place} data point.`
+              : `Have small groups turn their "${primaryTerm}" question into a 1-slide proposal or postcard for a local ${place} decision-maker.`,
+            verbatimScript: `“Tomorrow we’re starting with the sharpest question you wrote about ${primaryTerm} in ${place}—so make it one you actually want investigated.”`,
+            whyItWorks: 'Shows students their curiosity actually steers what happens next in the classroom (Student-Driven Inquiry).'
+          });
+        }
+
+        const slideText = [
+          `TODAY'S ${subject.toUpperCase()} FOCUS: ${primaryTerm.toUpperCase()} IN ${place.toUpperCase()}`,
+          ``,
+          `1. Warm-Up (3 min): Notice & Wonder — where does ${primaryTerm} show up in ${place}?`,
+          `2. Core Task: ${lessonType === 'reading' ? 'UNDERLINE who benefits • CIRCLE who is impacted.' : lessonType === 'lab' ? 'Add 1 local sample row to your data table.' : `Put a ★ next to 1 connection to ${place} or local water/resources.`}`,
+          `3. Exit Ticket (2 min): Who in ${place} gets to make decisions about ${primaryTerm}—and whose voice is missing?`
+        ].join('\n');
+
+        return {
+          remixTitle: titleMap[lessonType],
+          prepTimeBadge: prep,
+          materialsBadge: materials,
+          lensesApplied: lenses,
+          prepChecklist,
+          timelineChanges,
+          slideText,
+          liberatoryQuestion: `Who in ${place} gets to make decisions about ${primaryTerm}—and whose voices or neighborhoods are usually left out of those conversations?`,
+          localWaterBridge: `Connecting ${primaryTerm} (${subject}) to daily life in ${place}—through water use, runoff, energy, waste, or local history—builds a concrete bridge between your classroom and regional watersheds and the ocean.`,
+          quickTip: `Start small: try just the opening 3-minute hook and the 2-sentence exit ticket on "${primaryTerm}" tomorrow.`
+        };
+      }
+
+      // Online remix request with structured JSON schema + exponential backoff retries
+      async function callGeminiRemix(lessonText, grade, subject, location, lenses, tier) {
+        const apiKey = ''; // Provided by Canvas runtime
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const systemPrompt = `You are a warm, ultra-practical instructional coach helping secondary teachers modify existing lessons using:
+- Liberatory design (shifting power, centering student/community voice, asking who is impacted)
+- Conservation, climate, and ocean education (watersheds, living systems, water, climate resilience—always bridging to landlocked communities if needed)
+- Place-based education (grounding in the teacher's actual city/region)
+- Inquiry (flipping explanations into puzzles/mysteries/questions)
+
+Be CONCRETE, SPECIFIC, and JARGON-FREE. Tell the teacher EXACTLY what to change, WHEN in the lesson (timestamps/phases like "Minutes 0–5 · Bell Ringer"), and give them literal copy-pasteable wording (prompts, questions, slide text, exit tickets). Never give vague advice.`;
+
+        const userPrompt = `Remix this existing lesson for a ${grade} grade ${subject} class.
+Location / Region: ${location || 'Not specified (use general local community/watershed phrasing)'}
+Effort Tier: ${tier}
+Selected Lenses: ${lenses.join(', ')}
+
+Teacher's Existing Lesson:
+"""
+${lessonText}
+"""
+
+Return a structured JSON object matching the exact schema requested, with:
+- 3 short, ultra-concrete prepChecklist items
+- 3 to 4 chronological timelineChanges (actionType must be one of: "REPLACE", "INSERT", "TWEAK", "DELETE")
+- slideText: exact student-facing text ready to paste straight onto a slide or Google Doc tomorrow morning.`;
+
+        const payload = {
+          contents: [{ parts: [{ text: userPrompt }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                remixTitle: { type: 'STRING' },
+                prepTimeBadge: { type: 'STRING' },
+                materialsBadge: { type: 'STRING' },
+                lensesApplied: { type: 'ARRAY', items: { type: 'STRING' } },
+                prepChecklist: { type: 'ARRAY', items: { type: 'STRING' } },
+                timelineChanges: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      when: { type: 'STRING' },
+                      actionType: { type: 'STRING' },
+                      originalMove: { type: 'STRING' },
+                      exactChange: { type: 'STRING' },
+                      verbatimScript: { type: 'STRING' },
+                      whyItWorks: { type: 'STRING' }
+                    },
+                    required: ['when', 'actionType', 'originalMove', 'exactChange', 'verbatimScript', 'whyItWorks']
+                  }
+                },
+                slideText: { type: 'STRING' },
+                liberatoryQuestion: { type: 'STRING' },
+                localWaterBridge: { type: 'STRING' },
+                quickTip: { type: 'STRING' }
+              },
+              required: [
+                'remixTitle',
+                'prepTimeBadge',
+                'materialsBadge',
+                'lensesApplied',
+                'prepChecklist',
+                'timelineChanges',
+                'slideText',
+                'liberatoryQuestion',
+                'localWaterBridge',
+                'quickTip'
+              ]
+            }
+          }
+        };
+
+        let lastErr = null;
+        const delays = [1000, 2000];
+        for (let i = 0; i <= delays.length; i++) {
+          try {
+            const response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const result = await response.json();
+            const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error('Empty response');
+            return JSON.parse(rawText);
+          } catch (err) {
+            lastErr = err;
+            if (i < delays.length) {
+              await new Promise((r) => setTimeout(r, delays[i]));
+            }
+          }
+        }
+        throw lastErr || new Error('API request failed');
+      }
+
+      // Badge color helper for timeline actionType
+      function getActionBadgeClasses(actionType) {
+        const type = String(actionType || 'TWEAK').toUpperCase();
+        if (type === 'REPLACE') return 'bg-terracotta-100 text-terracotta-600 border-terracotta-100';
+        if (type === 'INSERT') return 'bg-ocean-100 text-ocean-800 border-ocean-200';
+        if (type === 'DELETE') return 'bg-red-50 text-red-700 border-red-200';
+        return 'bg-sage-100 text-sage-600 border-sage-200';
+      }
+
+      // Render Concrete Remix Output
+      function renderRemixOutput(data, grade, subject, tier) {
+        currentRemix = { ...data, grade, subject, tier };
+
+        const setTxt = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val || '';
+        };
+
+        setTxt('outTitle', data.remixTitle);
+        setTxt('outTierBadge', tier);
+        setTxt('outSourceBadge', data._source === 'ai' ? 'Live Online Remix' : 'Built-in Remix Guide');
+        setTxt('outContextBadge', `${grade} Grade • ${subject}`);
+        setTxt('outPrepBadge', data.prepTimeBadge);
+        setTxt('outMaterialsBadge', data.materialsBadge);
+        setTxt('outSlideText', data.slideText);
+        setTxt('outLiberatory', data.liberatoryQuestion);
+        setTxt('outLocalBridge', data.localWaterBridge || data.localBridge);
+        setTxt('outTip', data.quickTip);
+
+        // Lenses Applied chips
+        const lensesRow = document.getElementById('outLensesRow');
+        if (lensesRow) {
+          lensesRow.innerHTML = '';
+          (data.lensesApplied || []).forEach((lens) => {
+            const chip = document.createElement('span');
+            chip.className = 'text-xs font-medium bg-ocean-50 text-ocean-800 border border-ocean-200 px-3 py-1 rounded-full';
+            chip.textContent = lens;
+            lensesRow.appendChild(chip);
+          });
+        }
+
+        // Quick Prep Checklist
+        const checklistEl = document.getElementById('outPrepChecklist');
+        if (checklistEl) {
+          checklistEl.innerHTML = '';
+          (data.prepChecklist || []).forEach((item, idx) => {
+            const li = document.createElement('li');
+            li.className = 'flex items-start gap-2.5 text-sm text-charcoal/90';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = `prep-check-${idx}`;
+            checkbox.className = 'mt-1 w-4 h-4 rounded border-sage-300 text-ocean-700 focus:ring-ocean-600/30 cursor-pointer shrink-0';
+            const label = document.createElement('label');
+            label.htmlFor = `prep-check-${idx}`;
+            label.className = 'cursor-pointer leading-snug';
+            label.textContent = item;
+            checkbox.addEventListener('change', () => {
+              label.classList.toggle('line-through', checkbox.checked);
+              label.classList.toggle('opacity-60', checkbox.checked);
+            });
+            li.appendChild(checkbox);
+            li.appendChild(label);
+            checklistEl.appendChild(li);
+          });
+        }
+
+        // Change-by-Change Timeline Cards
+        const timelineContainer = document.getElementById('outTimelineContainer');
+        if (timelineContainer) {
+          timelineContainer.innerHTML = '';
+          (data.timelineChanges || []).forEach((step) => {
+            const card = document.createElement('div');
+            card.className = 'rounded-2xl border border-sand-200 bg-white overflow-hidden shadow-sm';
+
+            const actionType = String(step.actionType || 'TWEAK').toUpperCase();
+            const badgeClasses = getActionBadgeClasses(actionType);
+
+            const header = document.createElement('div');
+            header.className = 'bg-sand-50 border-b border-sand-200 px-5 py-3 flex flex-wrap items-center justify-between gap-2';
+            const whenSpan = document.createElement('span');
+            whenSpan.className = 'text-xs sm:text-sm font-bold text-ocean-900';
+            whenSpan.textContent = step.when || 'Lesson Step';
+            const badge = document.createElement('span');
+            badge.className = `text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${badgeClasses}`;
+            badge.textContent = actionType;
+            header.appendChild(whenSpan);
+            header.appendChild(badge);
+
+            const body = document.createElement('div');
+            body.className = 'p-5 space-y-4';
+
+            // Original vs Exact Change row
+            const diffGrid = document.createElement('div');
+            diffGrid.className = 'grid grid-cols-1 md:grid-cols-2 gap-3';
+
+            const origBox = document.createElement('div');
+            origBox.className = 'rounded-xl bg-sand-50/80 border border-sand-200 p-3.5 space-y-1';
+            origBox.innerHTML = '<div class="text-[10px] font-bold uppercase tracking-wider text-charcoal/50">What you currently do</div>';
+            const origP = document.createElement('p');
+            origP.className = 'text-sm text-charcoal/80 leading-relaxed';
+            origP.textContent = step.originalMove || '';
+            origBox.appendChild(origP);
+
+            const changeBox = document.createElement('div');
+            changeBox.className = 'rounded-xl bg-ocean-50/60 border border-ocean-200 p-3.5 space-y-1';
+            changeBox.innerHTML = '<div class="text-[10px] font-bold uppercase tracking-wider text-ocean-700">Exact change to make</div>';
+            const changeP = document.createElement('p');
+            changeP.className = 'text-sm text-charcoal font-medium leading-relaxed';
+            changeP.textContent = step.exactChange || '';
+            changeBox.appendChild(changeP);
+
+            diffGrid.appendChild(origBox);
+            diffGrid.appendChild(changeBox);
+
+            // Verbatim script box with tiny copy button
+            const scriptBox = document.createElement('div');
+            scriptBox.className = 'rounded-xl border-l-4 border-ocean-700 bg-ocean-50 p-4 space-y-2';
+            const scriptHeader = document.createElement('div');
+            scriptHeader.className = 'flex items-center justify-between gap-2';
+            const scriptLabel = document.createElement('span');
+            scriptLabel.className = 'text-[10px] font-bold uppercase tracking-wider text-ocean-800';
+            scriptLabel.textContent = 'Say this / Put on the board';
+            const copyStepBtn = document.createElement('button');
+            copyStepBtn.type = 'button';
+            copyStepBtn.className = 'inline-flex items-center gap-1 text-[11px] font-semibold text-ocean-700 hover:text-ocean-900 bg-white border border-ocean-200 px-2.5 py-1 rounded-lg hover:bg-ocean-100/50 transition-colors cursor-pointer';
+            copyStepBtn.textContent = 'Copy';
+            copyStepBtn.addEventListener('click', () => {
+              copyTextToClipboard(step.verbatimScript || '', 'Script copied!');
+            });
+            scriptHeader.appendChild(scriptLabel);
+            scriptHeader.appendChild(copyStepBtn);
+
+            const scriptQuote = document.createElement('p');
+            scriptQuote.className = 'text-sm sm:text-[15px] text-ocean-900 italic leading-relaxed';
+            scriptQuote.textContent = step.verbatimScript || '';
+
+            scriptBox.appendChild(scriptHeader);
+            scriptBox.appendChild(scriptQuote);
+
+            // Why it hits the lens
+            const whyP = document.createElement('p');
+            whyP.className = 'text-xs text-charcoal/70 leading-relaxed';
+            const whyStrong = document.createElement('strong');
+            whyStrong.className = 'font-semibold text-ocean-900';
+            whyStrong.textContent = 'Why it works: ';
+            whyP.appendChild(whyStrong);
+            whyP.appendChild(document.createTextNode(step.whyItWorks || ''));
+
+            body.appendChild(diffGrid);
+            body.appendChild(scriptBox);
+            body.appendChild(whyP);
+
+            card.appendChild(header);
+            card.appendChild(body);
+            timelineContainer.appendChild(card);
+          });
+        }
+
+        if (outputSection) {
+          outputSection.classList.remove('hidden');
+          outputSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      // Remix Button Click Handler
+      if (remixBtn) {
+        remixBtn.addEventListener('click', async () => {
+          const lessonText = lessonInput ? lessonInput.value.trim() : '';
+          if (!lessonText) {
+            showToast('Please paste a lesson, upload a file, or pick a sample card first.');
+            if (lessonInput) lessonInput.focus();
+            return;
+          }
+          const lenses = Array.from(selectedLenses);
+          if (lenses.length === 0) {
+            showToast('Please select at least one Starting Lens in Step 2.');
+            return;
+          }
+
+          const grade = gradeSelect ? gradeSelect.value : '9th';
+          const subject = subjectSelect ? subjectSelect.value : 'Science';
+          const location = locationInput ? locationInput.value.trim() : '';
+          const topicOverride = topicOverrideInput ? topicOverrideInput.value.trim() : '';
+
+          remixBtn.disabled = true;
+          if (remixIcon) remixIcon.classList.add('hidden');
+          if (remixSpinner) remixSpinner.classList.remove('hidden');
+          if (remixBtnText) remixBtnText.textContent = 'Remixing...';
+          if (loadingSection) loadingSection.classList.remove('hidden');
+          if (outputSection) outputSection.classList.add('hidden');
+
+          try {
+            let result = null;
+            try {
+              result = await callGeminiRemix(lessonText, grade, subject, location, lenses, selectedTier);
+              if (result) result._source = 'ai';
+            } catch (apiErr) {
+              result = getFallbackRemix(lessonText, grade, subject, location, lenses, selectedTier, topicOverride);
+              if (result) result._source = 'offline';
+            }
+            renderRemixOutput(result, grade, subject, selectedTier);
+          } finally {
+            remixBtn.disabled = false;
+            if (remixIcon) remixIcon.classList.remove('hidden');
+            if (remixSpinner) remixSpinner.classList.add('hidden');
+            if (remixBtnText) remixBtnText.textContent = 'Remix My Lesson';
+            if (loadingSection) loadingSection.classList.add('hidden');
+          }
+        });
+      }
+
+      // Plain Text Export Builder (includes full timestamped timeline, prep checklist & slide text)
+      function buildFullRemixText() {
+        if (!currentRemix) return '';
+        const checklistLines = (currentRemix.prepChecklist || []).map((item) => `[ ] ${item}`).join('\n');
+        const timelineLines = (currentRemix.timelineChanges || [])
+          .map((step, i) => [
+            `${i + 1}. ${step.when}  [${String(step.actionType || 'TWEAK').toUpperCase()}]`,
+            `   Currently: ${step.originalMove}`,
+            `   Exact change: ${step.exactChange}`,
+            `   Say this: ${step.verbatimScript}`,
+            `   Why it works: ${step.whyItWorks}`
+          ].join('\n'))
+          .join('\n\n');
+
+        return [
+          `LESSON REMIX STUDIO`,
+          `====================================`,
+          `Title: ${currentRemix.remixTitle}`,
+          `Context: ${currentRemix.grade} Grade • ${currentRemix.subject} | ${currentRemix.tier}`,
+          `Prep: ${currentRemix.prepTimeBadge} | Materials: ${currentRemix.materialsBadge}`,
+          `Lenses Applied: ${(currentRemix.lensesApplied || []).join(', ')}`,
+          ``,
+          `QUICK PREP CHECKLIST`,
+          checklistLines,
+          ``,
+          `CHANGE-BY-CHANGE LESSON TIMELINE`,
+          timelineLines,
+          ``,
+          `COPY-PASTE READY SLIDE / HANDOUT BLOCK`,
+          `------------------------------------`,
+          `${currentRemix.slideText}`,
+          `------------------------------------`,
+          ``,
+          `THE LIBERATORY QUESTION`,
+          `${currentRemix.liberatoryQuestion}`,
+          ``,
+          `YOUR LOCAL & WATER CONNECTION`,
+          `${currentRemix.localWaterBridge || currentRemix.localBridge}`,
+          ``,
+          `QUICK ENCOURAGEMENT`,
+          `${currentRemix.quickTip}`
+        ].join('\n');
+      }
+
+      // Copy Slide Text button
+      if (copySlideBtn) {
+        copySlideBtn.addEventListener('click', () => {
+          if (currentRemix && currentRemix.slideText) {
+            copyTextToClipboard(currentRemix.slideText, 'Slide text copied!');
+          }
+        });
+      }
+
+      // Copy Script button (if present)
+      if (copyScriptBtn) {
+        copyScriptBtn.addEventListener('click', () => {
+          const firstScript = currentRemix && currentRemix.timelineChanges && currentRemix.timelineChanges[0]?.verbatimScript;
+          if (firstScript) {
+            copyTextToClipboard(firstScript, 'Teacher script copied!');
+          }
+        });
+      }
+
+      // Copy Full Remix button
+      if (copyFullBtn) {
+        copyFullBtn.addEventListener('click', () => {
+          copyTextToClipboard(buildFullRemixText(), 'Full remix copied to clipboard!');
+        });
+      }
+
+      // Download as .txt button
+      if (downloadBtn) {
+        downloadBtn.addEventListener('click', () => {
+          const content = buildFullRemixText();
+          if (!content) return;
+          const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const slug = (currentRemix.remixTitle || 'lesson-remix').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          a.href = url;
+          a.download = `${slug}.txt`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Downloaded as .txt!');
+        });
+      }
+
+      // Try Another Shift button
+      if (tryAnotherBtn) {
+        tryAnotherBtn.addEventListener('click', () => {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      // Initial render
+      renderSampleCards();
+    });
+  </script>
+</body>
+</html>
