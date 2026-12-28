@@ -234,7 +234,7 @@
     </section>
 
     <!-- The 3-Dial Remix Flow -->
-    <section class="bg-white border border-sand-200 rounded-3xl shadow-sm overflow-hidden">
+    <section id="remixFormSection" class="bg-white border border-sand-200 rounded-3xl shadow-sm overflow-hidden">
       <div class="p-5 sm:p-8 space-y-8">
 
         <!-- Step 1: Lesson Input -->
@@ -699,6 +699,8 @@
       let samplePoolIndex = 0;
       let hasUserChangedContext = false;
       let lastAnchoredContextKey = '';
+      let refreshCycleCounter = 0;
+      const seenSampleTitles = new Set();
       const selectedLenses = new Set([
         'Make it Local (Place-Based Ed)',
         'Connect to Water & Climate (Ocean & Conservation Ed)'
@@ -791,60 +793,77 @@
         return subject || 'Science';
       }
 
-      function buildContextAnchoredPool(grade, subject, location) {
-        const place = (location || '').trim() || 'your local community';
+      function getSubjectMatchingSamples(subject, grade, location) {
         const subjLabel = normalizeSubjectLabel(subject);
-        const pool = SAMPLE_POOLS[samplePoolIndex % SAMPLE_POOLS.length];
-        const primaryMatch = pool.find((s) => s.subject === subject) || pool[0];
-        const otherMatches = pool.filter((s) => s.id !== primaryMatch.id).slice(0, 3);
+        const place = (location || '').trim() || 'your local community';
+        const allSamples = SAMPLE_POOLS.flat();
+        const matching = allSamples.filter((s) => {
+          const sSubj = normalizeSubjectLabel(s.subject).toLowerCase();
+          return sSubj === subjLabel.toLowerCase();
+        });
 
-        const tailoredPrimary = {
-          ...primaryMatch,
-          id: `${primaryMatch.id}-anchored`,
-          subject,
-          grade,
-          chipTitle: `${primaryMatch.chipTitle} (${place})`,
-          chipMeta: `${subjLabel} • ${grade} Grade • Matched`,
-          lessonText: `${primaryMatch.lessonText} Tailored for ${grade} grade ${subjLabel} in ${place}.`
-        };
-
-        return [tailoredPrimary, ...otherMatches];
+        const baseList = matching.length > 0 ? matching : allSamples;
+        const cards = [];
+        for (let i = 0; i < 4; i++) {
+          const src = baseList[i % baseList.length];
+          cards.push({
+            ...src,
+            subject,
+            grade,
+            chipTitle: src.chipTitle,
+            chipMeta: `${subjLabel} • ${grade} Grade • ${place}`,
+            lessonText: `${src.lessonText} Adapted for ${grade} grade ${subjLabel} in ${place}.`
+          });
+        }
+        return cards;
       }
 
       function renderSampleCards() {
         if (!sampleCardsContainer) return;
         const grade = gradeSelect?.value || '9th';
         const subject = subjectSelect?.value || 'Science';
-        const location = (locationInput?.value || '').trim();
-        const pool = hasUserChangedContext
-          ? buildContextAnchoredPool(grade, subject, location)
-          : SAMPLE_POOLS[samplePoolIndex % SAMPLE_POOLS.length];
+        const subjLabel = normalizeSubjectLabel(subject);
+        const location = (locationInput?.value || '').trim() || 'your local community';
+
+        const currentPool = SAMPLE_POOLS[samplePoolIndex % SAMPLE_POOLS.length] || [];
+        const allMatchSubject =
+          currentPool.length === 4 &&
+          currentPool.every((s) => normalizeSubjectLabel(s.subject).toLowerCase() === subjLabel.toLowerCase());
+
+        const pool = allMatchSubject
+          ? currentPool.map((s) => ({
+              ...s,
+              subject,
+              grade,
+              chipMeta: `${subjLabel} • ${grade} Grade • ${location}`,
+              lessonText: `${s.lessonText}`.includes('Adapted for ')
+                ? s.lessonText
+                : `${s.lessonText} Adapted for ${grade} grade ${subjLabel} in ${location}.`
+            }))
+          : getSubjectMatchingSamples(subject, grade, location);
 
         sampleCardsContainer.innerHTML = '';
         pool.forEach((sample, idx) => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          const isMatched = hasUserChangedContext && idx === 0;
-          btn.className = `text-left bg-white border ${
-            isMatched ? 'border-ocean-600/70 ring-1 ring-ocean-600/20' : 'border-sand-200'
-          } hover:border-ocean-600/60 hover:bg-ocean-50/40 rounded-2xl p-4 transition-all shadow-sm cursor-pointer`;
+          btn.className = 'text-left bg-white border border-sand-200 hover:border-ocean-600/60 hover:bg-ocean-50/40 rounded-2xl p-4 transition-all shadow-sm cursor-pointer';
+          const rawTitle = (sample.chipTitle || `${subjLabel} Activity ${idx + 1}`).trim();
+          const cardTitle = rawTitle;
           btn.innerHTML = `
-            <div class="text-[11px] font-bold uppercase tracking-wider text-ocean-700 mb-1">${sample.chipMeta}</div>
-            <div class="text-sm font-semibold text-ocean-900">${sample.chipTitle}</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-ocean-700 mb-1">${subjLabel} • ${grade} Grade • ${location}</div>
+            <div class="text-sm font-semibold text-ocean-900">${cardTitle}</div>
           `;
           btn.addEventListener('click', () => {
             lessonInput.value = sample.lessonText;
-            gradeSelect.value = sample.grade;
-            subjectSelect.value = sample.subject;
             clearFileStatus();
-            showToast(`Loaded "${sample.chipTitle}"`);
+            showToast(`Loaded "${cardTitle}"`);
           });
           sampleCardsContainer.appendChild(btn);
         });
         if (samplePoolStatus) {
           samplePoolStatus.textContent = hasUserChangedContext
-            ? `Anchored to ${grade} Grade • ${normalizeSubjectLabel(subject)} (${location || 'local area'})`
-            : `Showing starter set ${(samplePoolIndex % SAMPLE_POOLS.length) + 1} of ${SAMPLE_POOLS.length}`;
+            ? `Anchored to ${grade} Grade • ${subjLabel} (${location})`
+            : `Showing starter set ${(samplePoolIndex % SAMPLE_POOLS.length) + 1} of ${SAMPLE_POOLS.length} • ${grade} Grade • ${subjLabel}`;
         }
       }
 
@@ -934,32 +953,6 @@
         });
       }
 
-      function renderSampleCards() {
-        if (!sampleCardsContainer) return;
-        const pool = SAMPLE_POOLS[samplePoolIndex % SAMPLE_POOLS.length];
-        sampleCardsContainer.innerHTML = '';
-        pool.forEach((sample) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'text-left bg-white border border-sand-200 hover:border-ocean-600/60 hover:bg-ocean-50/40 rounded-2xl p-4 transition-all shadow-sm cursor-pointer';
-          btn.innerHTML = `
-            <div class="text-[11px] font-bold uppercase tracking-wider text-ocean-700 mb-1">${sample.chipMeta}</div>
-            <div class="text-sm font-semibold text-ocean-900">${sample.chipTitle}</div>
-          `;
-          btn.addEventListener('click', () => {
-            lessonInput.value = sample.lessonText;
-            gradeSelect.value = sample.grade;
-            subjectSelect.value = sample.subject;
-            clearFileStatus();
-            showToast(`Loaded "${sample.chipTitle}"`);
-          });
-          sampleCardsContainer.appendChild(btn);
-        });
-        if (samplePoolStatus) {
-          samplePoolStatus.textContent = `Showing starter set ${(samplePoolIndex % SAMPLE_POOLS.length) + 1} of ${SAMPLE_POOLS.length}`;
-        }
-      }
-
       // Sync online/offline state and grey out Refresh when disconnected
       function syncRefreshButtonState() {
         if (!refreshSamplesBtn) return;
@@ -997,20 +990,33 @@
         const subject = subjectSelect?.value || 'Science';
         const location = locationInput?.value?.trim() || 'local community';
         const subjLabel = normalizeSubjectLabel(subject);
+        refreshCycleCounter += 1;
+        const seedNonce = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        // Collect previously seen titles across pools and session history so the model cannot echo the same cards
+        const recentTitles = Array.from(
+          new Set([
+            ...SAMPLE_POOLS.flat().map((item) => item?.chipTitle).filter(Boolean),
+            ...seenSampleTitles
+          ])
+        ).slice(-24);
 
         const payload = {
           contents: [{
             parts: [{
-              text: `Generate 4 distinct, realistic ${grade} grade starter lessons for a teacher whose primary subject is ${subjLabel} and location is ${location}.
-- Card 1 MUST be ${subjLabel} at the ${grade} grade level, explicitly grounded in ${location} (e.g., local watershed, civic issue, or community data).
-- Cards 2–4 should be complementary cross-curricular or adjacent ${grade} grade starters (with chipMeta formatted like "Subject • ${grade} Grade").
+              text: `Generate 4 completely NEW, distinct ${grade} grade starter lessons for a teacher whose primary subject is ${subjLabel} and location is ${location}.
+- Request ID: ${seedNonce} (Refresh #${refreshCycleCounter}).
+- ALL 4 cards MUST be ${subjLabel} at the ${grade} grade level, explicitly grounded in ${location} (e.g., local watershed, civic issue, or community data).
+- DO NOT reuse or paraphrase any of these recent titles: ${recentTitles.length ? recentTitles.join(' | ') : 'none'}.
+- Do NOT include "(Variation ...)" in chipTitle.
+- Format chipMeta strictly as "${subjLabel} • ${grade} Grade • ${location}".
 - Keep each lessonText to 1-2 concise sentences describing a typical worksheet/lab/essay/activity.`
             }]
           }],
           systemInstruction: {
-            parts: [{ text: 'Return strictly valid JSON matching the requested schema.' }]
+            parts: [{ text: 'Return strictly valid JSON matching the requested schema. Vary topics and angles across requests.' }]
           },
           generationConfig: {
+            temperature: 1.0,
             responseMimeType: 'application/json',
             responseSchema: {
               type: 'OBJECT',
@@ -1039,20 +1045,51 @@
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 25000);
         try {
+          // Send the nonce in a header/body rather than mutating the Worker query string
           const res = await fetch(proxyUrl, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Refresh-Nonce': seedNonce
+            },
+            cache: 'no-store',
             body: JSON.stringify(payload),
             signal: controller.signal
           });
           clearTimeout(timer);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) {
+            const errBody = await res.text().catch(() => '');
+            throw new Error(`HTTP ${res.status}${errBody ? `: ${errBody.slice(0, 120)}` : ''}`);
+          }
           const json = await res.json();
           const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text;
           const parsed = raw ? JSON.parse(raw) : null;
           const list = Array.isArray(parsed?.samples) ? parsed.samples.slice(0, 4) : [];
           if (list.length < 4) throw new Error('Incomplete sample set');
-          return list;
+
+          const seenSet = new Set(recentTitles.map((t) => t.toLowerCase().trim()));
+          const normalized = list.map((item, idx) => ({
+            ...item,
+            id: item.id || `live-${seedNonce}-${idx}`,
+            subject,
+            grade,
+            chipTitle: (item.chipTitle || `${subjLabel} Starter ${idx + 1}`).replace(/\s*\(Variation\s*\d+\)\s*/gi, '').trim(),
+            chipMeta: `${subjLabel} • ${grade} Grade • ${location}`,
+            lessonText: (item.lessonText || '').trim()
+          }));
+
+          // Require non-empty lesson text and at least 2 distinct titles from the live response
+          const hasEmptyText = normalized.some((c) => !c.lessonText);
+          const uniqueTitles = new Set(normalized.map((c) => c.chipTitle.toLowerCase().trim()));
+          const allExactRepeats = normalized.every((c) => seenSet.has(c.chipTitle.toLowerCase().trim()));
+          if (hasEmptyText || uniqueTitles.size < 2) {
+            throw new Error('Online response lacked distinct sample lessons');
+          }
+          if (allExactRepeats && refreshCycleCounter > 1) {
+            throw new Error('Online response repeated prior titles');
+          }
+          normalized.forEach((c) => seenSampleTitles.add(c.chipTitle));
+          return normalized;
         } catch (err) {
           clearTimeout(timer);
           throw err;
@@ -1061,30 +1098,48 @@
 
       if (refreshSamplesBtn) {
         refreshSamplesBtn.addEventListener('click', async () => {
-          if (!navigator.onLine) {
+          const proxyUrl = (window.LESSON_REMIX_PROXY_URL || '').trim();
+          if (!navigator.onLine || !proxyUrl) {
             syncRefreshButtonState();
-            showToast('You are offline — reconnect to refresh sample lessons.');
+            showToast('Online proxy required to generate new sample lessons.');
             return;
           }
 
           const originalHtml = refreshSamplesBtn.innerHTML;
           refreshSamplesBtn.disabled = true;
           refreshSamplesBtn.classList.add('opacity-60', 'cursor-wait');
-          refreshSamplesBtn.textContent = 'Refreshing...';
+          refreshSamplesBtn.textContent = 'Fetching online...';
 
           try {
-            const liveSamples = await fetchOnlineSampleLessons();
-            SAMPLE_POOLS.push(liveSamples);
-            samplePoolIndex = SAMPLE_POOLS.length - 1;
-            hasUserChangedContext = false;
+            let liveSamples = null;
+            let lastFetchErr = null;
+            for (let attempt = 0; attempt < 2; attempt++) {
+              try {
+                liveSamples = await fetchOnlineSampleLessons();
+                break;
+              } catch (err) {
+                lastFetchErr = err;
+              }
+            }
+            if (!liveSamples) {
+              throw lastFetchErr || new Error('Online refresh failed');
+            }
+
+            // Always overwrite slot 2 with the live online set so cards stay internet-generated
+            SAMPLE_POOLS[2] = liveSamples.map((s) => ({ ...s }));
+            samplePoolIndex = 2;
+            hasUserChangedContext = true;
             lastAnchoredContextKey = getContextKey();
             renderSampleCards();
             if (samplePoolStatus) {
-              samplePoolStatus.textContent = `Fresh online samples for ${gradeSelect.value} Grade • ${normalizeSubjectLabel(subjectSelect.value)}`;
+              samplePoolStatus.textContent = `Live online samples for ${gradeSelect.value} Grade • ${normalizeSubjectLabel(subjectSelect.value)} (refresh #${refreshCycleCounter})`;
             }
-            showToast('Loaded fresh sample lessons online');
+            showToast('Generated fresh sample lessons online');
           } catch (err) {
-            showToast('Could not refresh online right now.');
+            if (samplePoolStatus) {
+              samplePoolStatus.textContent = `Online refresh failed (${err?.message || 'network error'}) — try again`;
+            }
+            showToast('Could not fetch new lessons online. Try again.');
           } finally {
             refreshSamplesBtn.classList.remove('opacity-60', 'cursor-wait');
             refreshSamplesBtn.innerHTML = originalHtml;
@@ -1095,17 +1150,6 @@
 
       window.addEventListener('online', syncRefreshButtonState);
       window.addEventListener('offline', syncRefreshButtonState);
-
-      [gradeSelect, subjectSelect, locationInput].forEach((el) => {
-        el?.addEventListener('change', () => {
-          const nextKey = getContextKey();
-          if (nextKey !== lastAnchoredContextKey) {
-            hasUserChangedContext = true;
-            lastAnchoredContextKey = nextKey;
-            renderSampleCards();
-          }
-        });
-      });
 
       // Lens card toggles
       lensCards.forEach((card) => {
@@ -1166,7 +1210,6 @@
         });
       }
 
-      // Built-in fallback remix builder when proxy is unavailable or errors
       function getFallbackRemix(lessonText, grade, subject, location, lenses, tier, topicOverride = '') {
         const place = location || 'your local community';
         const topic = (topicOverride || '').trim() || `${grade} Grade ${subject}`;
