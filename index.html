@@ -1058,7 +1058,14 @@
           clearTimeout(timer);
           if (!res.ok) {
             const errBody = await res.text().catch(() => '');
-            throw new Error(`HTTP ${res.status}${errBody ? `: ${errBody.slice(0, 120)}` : ''}`);
+            const rateLimited = res.status === 429;
+            const err = new Error(
+              rateLimited
+                ? 'Rate limit (429) — wait a moment and try again'
+                : `HTTP ${res.status}${errBody ? `: ${errBody.slice(0, 120)}` : ''}`
+            );
+            err.status = res.status;
+            throw err;
           }
           const json = await res.json();
           const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -1118,6 +1125,8 @@
                 break;
               } catch (err) {
                 lastFetchErr = err;
+                // Do not retry immediately on 429 rate limits
+                if (err?.status === 429) break;
               }
             }
             if (!liveSamples) {
@@ -1136,9 +1145,16 @@
             showToast('Generated fresh sample lessons online');
           } catch (err) {
             if (samplePoolStatus) {
-              samplePoolStatus.textContent = `Online refresh failed (${err?.message || 'network error'}) — try again`;
+              samplePoolStatus.textContent =
+                err?.status === 429
+                  ? 'Rate limited (429) by Gemini — wait ~30–60s before refreshing again'
+                  : `Online refresh failed (${err?.message || 'network error'}) — try again`;
             }
-            showToast('Could not fetch new lessons online. Try again.');
+            showToast(
+              err?.status === 429
+                ? 'Rate limit hit (429). Wait a moment before refreshing.'
+                : 'Could not fetch new lessons online. Try again.'
+            );
           } finally {
             refreshSamplesBtn.classList.remove('opacity-60', 'cursor-wait');
             refreshSamplesBtn.innerHTML = originalHtml;
@@ -1317,7 +1333,11 @@
               signal: controller.signal
             });
             clearTimeout(timer);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (!res.ok) {
+              const err = new Error(`HTTP ${res.status}`);
+              err.status = res.status;
+              throw err;
+            }
             const json = await res.json();
             const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text;
             if (!raw) throw new Error('Empty AI response');
@@ -1325,7 +1345,9 @@
           } catch (err) {
             clearTimeout(timer);
             lastErr = err?.name === 'AbortError' ? new Error('Timeout (60s)') : err;
-            if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
+            if (attempt === 0 && err?.status !== 429) {
+              await new Promise((r) => setTimeout(r, 1500));
+            }
           }
         }
         throw lastErr;
