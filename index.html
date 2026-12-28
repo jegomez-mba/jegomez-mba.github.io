@@ -1243,7 +1243,7 @@
         };
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 20000);
+        const timeoutId = setTimeout(() => controller.abort(), 60000);
         let response;
         try {
           response = await fetch(proxyUrl, {
@@ -1252,6 +1252,26 @@
             body: JSON.stringify(payload),
             signal: controller.signal
           });
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            throw new Error('Timeout (60s)');
+          }
+          // Brief retry for transient mobile/iframe network hiccups
+          clearTimeout(timeoutId);
+          const retryController = new AbortController();
+          const retryTimer = setTimeout(() => retryController.abort(), 60000);
+          try {
+            response = await fetch(proxyUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+              signal: retryController.signal
+            });
+          } catch (retryErr) {
+            throw new Error(retryErr && retryErr.name === 'AbortError' ? 'Timeout (60s)' : 'Network error');
+          } finally {
+            clearTimeout(retryTimer);
+          }
         } finally {
           clearTimeout(timeoutId);
         }
